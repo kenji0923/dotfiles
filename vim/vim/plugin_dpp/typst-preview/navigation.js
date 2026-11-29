@@ -2,6 +2,7 @@
 // session continue working when a page is selected from the browser.
 (() => {
   function install(container) {
+    const continuous = container.classList.contains("mode-doc");
     const toolbar = document.getElementById("typst-container-top");
     const viewport = document.getElementById("typst-container-main");
     const input = document.getElementById("typst-page-selector");
@@ -26,17 +27,36 @@
     // only the main grid column. Ask the same renderer to refit that viewport.
     new ResizeObserver(() => container.documents?.[0]?.addViewportChange()).observe(viewport);
 
+    function documentPages() {
+      return viewport.querySelectorAll("svg.typst-doc > g.typst-page[data-page-number]");
+    }
+
     function pageCount() {
-      return Number(indicator.textContent) || 0;
+      return continuous ? documentPages().length : Number(indicator.textContent) || 0;
     }
 
     function currentPage() {
+      if (continuous) {
+        // A page group's origin includes whitespace above the printed content.
+        const pages = documentPages();
+        const reference = viewport.getBoundingClientRect().top + viewport.clientHeight / 2;
+        for (let i = pages.length - 1; i > 0; i--) {
+          const matrix = pages[i].getScreenCTM();
+          if (matrix && matrix.f <= reference) return i + 1;
+        }
+        return 1;
+      }
       // A hyperlink inside the slide can move the renderer without setting the input.
       return container.documents?.[0]?.getPartialPageNumber() || Number(input.value) || 1;
     }
 
     function goTo(page) {
       if (!Number.isInteger(page) || page < 1 || page > pageCount()) return;
+      if (continuous) {
+        const matrix = documentPages()[page - 1].getScreenCTM();
+        if (matrix) viewport.scrollBy(0, matrix.f - viewport.getBoundingClientRect().top);
+        return;
+      }
       input.value = String(page);
       input.dispatchEvent(new Event("input", { bubbles: true }));
     }
@@ -184,8 +204,19 @@
       applyHash();
       drawMenu();
     }).observe(indicator, { childList: true, characterData: true, subtree: true });
+    if (continuous) {
+      // Document mode updates its SVG dimensions after rendering and recompiles.
+      new ResizeObserver(() => { applyHash(); drawMenu(); }).observe(document.getElementById("typst-app"));
+      let scheduled = false;
+      viewport.addEventListener("scroll", () => {
+        if (scheduled || menu.hidden) return;
+        scheduled = true;
+        requestAnimationFrame(() => { scheduled = false; markCurrentPage(); });
+      }, { passive: true });
+    }
     applyHash();
     setOpen(!narrow.matches);
+    if (continuous) return; // Leave ordinary wheel and touch scrolling to the browser.
 
     let lastMotion = -Infinity;
     let direction = 0;
@@ -218,7 +249,7 @@
     const container = document.getElementById("typst-container");
     if (!container) return;
     function ready() {
-      if (!container.classList.contains("mode-slide")) return;
+      if (!container.matches(".mode-slide, .mode-doc")) return;
       observer.disconnect();
       install(container);
     }

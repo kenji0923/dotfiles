@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Serve one Tinymist preview with slide navigation; exit when Neovim closes stdin."""
+"""Serve one Tinymist preview with page navigation; exit when Neovim closes stdin."""
 
 import argparse
 import asyncio
@@ -55,11 +55,10 @@ async def forward_messages(source, destination):
 
 
 class Preview:
-    def __init__(self, client, backend, origin, slide):
+    def __init__(self, client, backend, origin):
         self.client = client
         self.backend = backend
         self.origin = origin
-        self.slide = slide
         self.outline = b'{"items":[]}'
         self.revision = 0
 
@@ -93,10 +92,9 @@ class Preview:
                 html = await upstream.text()
         except (ClientError, OSError) as exc:
             raise web.HTTPBadGateway(text="Preview is unavailable") from exc
-        if self.slide:
-            tags = ('<script defer src="/navigation.js"></script>'
-                    '<link rel="stylesheet" href="/navigation.css">')
-            html = html.replace("</head>", tags + "</head>", 1)
+        tags = ('<script defer src="/navigation.js"></script>'
+                '<link rel="stylesheet" href="/navigation.css">')
+        html = html.replace("</head>", tags + "</head>", 1)
         return web.Response(text=html, content_type="text/html", headers={"Cache-Control": "no-store"})
 
     async def get_outline(self, request):
@@ -143,13 +141,12 @@ async def serve(args):
 
         timeout = ClientTimeout(total=None, sock_connect=5)
         async with ClientSession(timeout=timeout) as client:
-            preview = Preview(client, args.backend, origin, args.mode == "slide")
+            preview = Preview(client, args.backend, origin)
             app = web.Application(middlewares=[check_host])
             app.router.add_get("/", preview.root)
-            if preview.slide:
-                app.router.add_get("/outline", preview.get_outline)
-                for name in ("navigation.js", "navigation.css"):
-                    app.router.add_get("/" + name, navigation_asset)
+            app.router.add_get("/outline", preview.get_outline)
+            for name in ("navigation.js", "navigation.css"):
+                app.router.add_get("/" + name, navigation_asset)
             runner = web.AppRunner(app, access_log=None, shutdown_timeout=1)
             await runner.setup()
             try:
@@ -165,7 +162,7 @@ def main():
     parser.add_argument("backend", type=loopback_backend)
     parser.add_argument("--host", required=True)
     parser.add_argument("--port", required=True, type=int)
-    parser.add_argument("--mode", choices=("document", "slide"), required=True)
+    parser.add_argument("--mode", choices=("document", "slide"), help=argparse.SUPPRESS)
     args = parser.parse_args()
     if not 0 <= args.port < 65536:
         parser.error("port must be between 0 and 65535")

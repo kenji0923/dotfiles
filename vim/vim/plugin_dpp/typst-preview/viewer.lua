@@ -26,7 +26,7 @@ return function(directory, host, port)
         local output = ''
         local job = vim.fn.jobstart({
             'python3', directory .. '/relay.py', 'http://' .. server.link,
-            '--host', host, '--port', tostring(port), '--mode', server.mode,
+            '--host', host, '--port', tostring(port),
         }, {
             on_stdout = function(_, lines)
                 if viewer.url then return end
@@ -67,13 +67,11 @@ return function(directory, host, port)
             close()
         end
 
-        if server.mode == 'slide' then
-            server.listenerss.outline = server.listenerss.outline or {}
-            table.insert(server.listenerss.outline, function(event)
-                if not viewer.closed and not viewer.exited then
-                    vim.fn.chansend(job, vim.json.encode({items = event.items}) .. '\n')
-                end
-            end)
-        end
+        server.listenerss.outline = server.listenerss.outline or {}
+        table.insert(server.listenerss.outline, function(event)
+            if not viewer.closed and not viewer.exited then
+                vim.fn.chansend(job, vim.json.encode({items = event.items}) .. '\n')
+            end
+        end)
     end
 end

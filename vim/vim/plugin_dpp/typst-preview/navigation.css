@@ -1,21 +1,22 @@
-/* Tinymist sizes its one-slide renderer to the main cell's actual bounds. */
-#typst-container.mode-slide.with-slide-toc {
+/* Keep Tinymist's scrollable viewport in the main cell in both preview modes. */
+#typst-container:is(.mode-slide, .mode-doc).with-slide-toc {
   display: grid;
+  height: 100vh;
   grid-template-rows: 35px minmax(0, 1fr);
   grid-template-columns: 0 minmax(0, 1fr);
   align-items: stretch;
   position: relative;
 }
-#typst-container.mode-slide.with-slide-toc.toc-open {
+#typst-container:is(.mode-slide, .mode-doc).with-slide-toc.toc-open {
   grid-template-columns: clamp(12rem, 24vw, 22rem) minmax(0, 1fr);
 }
-#typst-container.mode-slide.with-slide-toc #typst-container-top {
+#typst-container:is(.mode-slide, .mode-doc).with-slide-toc #typst-container-top {
   position: relative;
   grid-column: 1 / -1;
   grid-row: 1;
   opacity: 1;
 }
-#typst-container.mode-slide.with-slide-toc #typst-container-main {
+#typst-container:is(.mode-slide, .mode-doc).with-slide-toc #typst-container-main {
   grid-column: 2;
   grid-row: 2;
   min-width: 0;
@@ -73,7 +74,7 @@
 #typst-toc small { white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 42rem) {
-  #typst-container.mode-slide.with-slide-toc.toc-open {
+  #typst-container:is(.mode-slide, .mode-doc).with-slide-toc.toc-open {
     grid-template-columns: 0 minmax(0, 1fr);
   }
   #typst-toc:not([hidden]) {
@@ -85,3 +86,7 @@
     box-shadow: 4px 0 12px rgb(0 0 0 / 18%);
   }
 }
+
+#typst-container.mode-doc.with-slide-toc #typst-top-toolbar { display: flex; }
+#typst-container.mode-doc.with-slide-toc #typst-top-toolbar-center,
+#typst-container.mode-doc.with-slide-toc #typst-top-toolbar-end { display: none; }
