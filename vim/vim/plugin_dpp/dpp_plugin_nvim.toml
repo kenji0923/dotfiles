@@ -19,3 +19,8 @@ repo="ray-x/lsp_signature.nvim"
 [[plugins]]
 repo="mason-org/mason.nvim"
 lua_source="require(\"mason\").setup()"
+
+[[plugins]]
+repo="chomosuke/typst-preview.nvim"
+lazy=true
+on_ft="typst"
