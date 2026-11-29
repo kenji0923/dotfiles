@@ -1,0 +1,87 @@
+/* Tinymist sizes its one-slide renderer to the main cell's actual bounds. */
+#typst-container.mode-slide.with-slide-toc {
+  display: grid;
+  grid-template-rows: 35px minmax(0, 1fr);
+  grid-template-columns: 0 minmax(0, 1fr);
+  align-items: stretch;
+  position: relative;
+}
+#typst-container.mode-slide.with-slide-toc.toc-open {
+  grid-template-columns: clamp(12rem, 24vw, 22rem) minmax(0, 1fr);
+}
+#typst-container.mode-slide.with-slide-toc #typst-container-top {
+  position: relative;
+  grid-column: 1 / -1;
+  grid-row: 1;
+  opacity: 1;
+}
+#typst-container.mode-slide.with-slide-toc #typst-container-main {
+  grid-column: 2;
+  grid-row: 2;
+  min-width: 0;
+  min-height: 0;
+}
+#typst-toc-toggle {
+  cursor: pointer;
+  flex: none;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  padding: 2px 9px;
+  margin-inline-end: 0.4rem;
+  font: 13px/1.45 system-ui, sans-serif;
+}
+#typst-toc-toggle:hover, #typst-toc-toggle[aria-expanded=true] {
+  background: rgb(128 128 128 / 25%);
+}
+#typst-toc {
+  grid-column: 1;
+  grid-row: 2;
+  min-width: 0;
+  min-height: 0;
+  box-sizing: border-box;
+  padding: 0.4rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: Canvas;
+  color: CanvasText;
+  color-scheme: light dark;
+  border-inline-end: 1px solid GrayText;
+  cursor: auto;
+  font: 14px/1.5 system-ui, sans-serif;
+}
+#typst-toc a {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.7rem;
+  color: inherit;
+  text-decoration: none;
+  padding: 0.45rem 0.6rem;
+  overflow-wrap: anywhere;
+}
+#typst-toc a[aria-current=page] {
+  box-shadow: inset 3px 0 currentColor;
+  background: color-mix(in srgb, CanvasText 8%, Canvas);
+  font-weight: 650;
+}
+#typst-toc a:hover, #typst-toc a:focus-visible {
+  background: Highlight;
+  color: HighlightText;
+}
+#typst-toc small { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 42rem) {
+  #typst-container.mode-slide.with-slide-toc.toc-open {
+    grid-template-columns: 0 minmax(0, 1fr);
+  }
+  #typst-toc:not([hidden]) {
+    position: absolute;
+    inset: 35px auto 0 0;
+    grid-area: auto;
+    z-index: 2;
+    width: min(20rem, calc(100% - 2.5rem));
+    box-shadow: 4px 0 12px rgb(0 0 0 / 18%);
+  }
+}

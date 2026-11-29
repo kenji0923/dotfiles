@@ -2,17 +2,14 @@
 
 lua << EOF
 local lab_host = vim.uv.os_gethostname() == 'LaserLabLinux0'
-local open_cmd
-if lab_host then
-    -- The plugin substitutes the URL after binding. $NVIM identifies the editor that started it.
-    local echo_url = "nvim_echo([['Typst preview  %s']], v:true, {})"
-    open_cmd = vim.fn.shellescape(vim.v.progpath) .. ' --server "$NVIM" --remote-expr '
-        .. vim.fn.shellescape(echo_url)
+if lab_host and not vim.g.loaded_dotfiles_typst_viewer then
+    local directory = vim.fn.expand('~/.vim/plugin_dpp/typst-preview')
+    dofile(directory .. '/viewer.lua')(directory, '192.168.1.5', 8000)
+    vim.g.loaded_dotfiles_typst_viewer = true
 end
 require('typst-preview').setup({
-    host = lab_host and '192.168.1.5' or '127.0.0.1',
-    port = 8000,
-    open_cmd = open_cmd,
+    host = '127.0.0.1',
+    port = lab_host and 0 or 8000,
     follow_cursor = false,
     extra_args = function(main_file)
         local root = vim.env.TYPST_ROOT or vim.fs.root(main_file, '.git')
