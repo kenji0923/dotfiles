@@ -22,7 +22,7 @@
   min-width: 0;
   min-height: 0;
 }
-#typst-toc-toggle {
+#typst-toc-toggle, #typst-preview-toggle {
   cursor: pointer;
   flex: none;
   border: 1px solid currentColor;
@@ -33,9 +33,50 @@
   margin-inline-end: 0.4rem;
   font: 13px/1.45 system-ui, sans-serif;
 }
-#typst-toc-toggle:hover, #typst-toc-toggle[aria-expanded=true] {
+:is(#typst-toc-toggle, #typst-preview-toggle):is(:hover, [aria-expanded=true]) {
   background: rgb(128 128 128 / 25%);
 }
+#typst-preview-switcher {
+  position: fixed;
+  inset: 38px auto auto 0.5rem;
+  margin: 0;
+  box-sizing: border-box;
+  width: min(25rem, calc(100vw - 1rem));
+  max-height: calc(100dvh - 45px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0.65rem;
+  border: 1px solid GrayText;
+  border-radius: 5px;
+  background: Canvas;
+  color: CanvasText;
+  color-scheme: light dark;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 18%);
+  font: 14px/1.5 system-ui, sans-serif;
+}
+#typst-preview-switcher nav > * {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.7rem;
+  padding: 0.45rem;
+  text-decoration: none;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+#typst-preview-switcher [aria-current=page] { font-weight: 650; }
+#typst-preview-switcher small { white-space: nowrap; }
+#typst-preview-switcher a:is(:hover, :focus-visible) { background: Highlight; color: HighlightText; }
+#typst-preview-switcher form {
+  margin-top: 0.45rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid GrayText;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+#typst-preview-switcher input { width: 6ch; font: inherit; }
 #typst-toc {
   grid-column: 1;
   grid-row: 2;

@@ -1,6 +1,103 @@
 // Use Tinymist's own page input so editor synchronization and the rendering
 // session continue working when a page is selected from the browser.
 (() => {
+  function installPreviewSwitcher(tocButton) {
+    const button = document.createElement("button");
+    button.id = "typst-preview-toggle";
+    button.type = "button";
+    button.textContent = "プレビュー切替";
+    const panel = document.createElement("section");
+    panel.id = "typst-preview-switcher";
+    panel.setAttribute("popover", "auto");
+    panel.setAttribute("aria-label", "同じホストのプレビュー");
+    panel.innerHTML = `
+      <div role="status"></div>
+      <nav aria-label="起動中のプレビュー"></nav>
+      <form>
+        <label for="typst-preview-port">ポート番号</label>
+        <input id="typst-preview-port" type="text" inputmode="numeric"
+               pattern="[0-9]{1,5}" maxlength="5" required>
+        <button type="submit">開く</button>
+      </form>`;
+    button.setAttribute("popovertarget", panel.id);
+    button.setAttribute("aria-controls", panel.id);
+    button.setAttribute("aria-expanded", "false");
+    tocButton.after(button, panel);
+
+    const list = panel.querySelector("nav");
+    const status = panel.querySelector("[role=status]");
+    const field = panel.querySelector("input");
+    function urlForPort(port) {
+      if (!Number.isInteger(port) || port < 1 || port > 65535) return null;
+      const url = new URL("/", location.origin);
+      url.port = String(port);
+      return url;
+    }
+
+    field.addEventListener("input", () => field.setCustomValidity(""));
+    panel.querySelector("form").addEventListener("submit", event => {
+      event.preventDefault();
+      const url = urlForPort(Number(field.value));
+      if (!url) {
+        field.setCustomValidity("1 から 65535 のポート番号を指定してください。");
+        field.reportValidity();
+        return;
+      }
+      location.assign(url.href);
+    });
+
+    async function loadPreviews(signal) {
+      status.textContent = "一覧を読み込み中…";
+      list.replaceChildren();
+      try {
+        const response = await fetch("/previews", { cache: "no-store", signal });
+        if (!response.ok) throw new Error();
+        const { previews } = await response.json();
+        if (!Array.isArray(previews)) throw new Error();
+        if (signal.aborted) return;
+        let hasOther = false;
+        for (const preview of previews) {
+          const url = urlForPort(preview?.port);
+          if (!url) continue;
+          const current = url.origin === location.origin;
+          const row = document.createElement(current ? "span" : "a");
+          if (current) row.setAttribute("aria-current", "page");
+          else {
+            row.href = url.href;
+            hasOther = true;
+          }
+          const name = document.createElement("span");
+          name.textContent = preview.title || "プレビュー";
+          const detail = document.createElement("small");
+          detail.textContent = [preview.mode, ":" + preview.port, current && "表示中"]
+            .filter(Boolean).join(" · ");
+          row.append(name, detail);
+          list.append(row);
+        }
+        status.textContent = hasOther ? "" : "ほかに起動中のプレビューはありません。";
+      } catch {
+        if (!signal.aborted) status.textContent = "一覧を取得できません。ポート番号を指定できます。";
+      }
+    }
+
+    let pending;
+    panel.addEventListener("toggle", event => {
+      pending?.abort();
+      const open = event.newState === "open";
+      button.setAttribute("aria-expanded", String(open));
+      if (open) {
+        pending = new AbortController();
+        loadPreviews(pending.signal);
+      }
+    });
+    // Keep Tinymist's window shortcuts out of the links, form and native
+    // disclosure controls. The popover handles Escape and outside clicks.
+    panel.addEventListener("keydown", event => event.stopPropagation());
+    button.addEventListener("keydown", event => {
+      if ([" ", "Enter", "Escape"].includes(event.key)) event.stopPropagation();
+    });
+  }
+
   function install(container) {
     const continuous = container.classList.contains("mode-doc");
     const toolbar = document.getElementById("typst-container-top");
@@ -14,6 +111,7 @@
     button.setAttribute("aria-controls", "typst-toc");
     button.setAttribute("aria-expanded", "false");
     document.getElementById("typst-top-toolbar-navigator").replaceWith(button);
+    installPreviewSwitcher(button);
 
     const menu = document.createElement("nav");
     menu.id = "typst-toc";

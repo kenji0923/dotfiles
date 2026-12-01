@@ -3,18 +3,81 @@
 
 import argparse
 import asyncio
+from contextlib import contextmanager
 import errno
+import fcntl
 import ipaddress
 import json
+import os
 from pathlib import Path
 import socket
+import stat
 import sys
+import tempfile
 
 from aiohttp import ClientError, ClientSession, ClientTimeout, WSMsgType, web
 from yarl import URL
 
 
 ASSETS = Path(__file__).resolve().parent
+
+
+def private_directory(path):
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return False
+    return (stat.S_ISDIR(info.st_mode) and info.st_uid == os.getuid()
+            and info.st_mode & 0o077 == 0)
+
+
+def registry_directory():
+    runtime = Path(os.environ.get("XDG_RUNTIME_DIR", ""))
+    if runtime.is_absolute() and private_directory(runtime):
+        directory = runtime / "typst-preview"
+    else:
+        directory = Path("/tmp") / f"typst-preview-{os.getuid()}"
+    directory.mkdir(mode=0o700, exist_ok=True)
+    if not private_directory(directory):
+        raise PermissionError(f"Preview registry must be a private directory: {directory}")
+    return directory
+
+
+@contextmanager
+def register_preview(directory, host, port, title, mode):
+    # Publish the finished record while holding an exclusive lifetime lock.
+    # One slot per host/port bounds leftovers even when a relay is killed.
+    path = directory / f"{host.encode().hex()}-{port}.json"
+    with tempfile.NamedTemporaryFile(mode="w", dir=directory, delete=False) as record:
+        staging = Path(record.name)
+        try:
+            fcntl.flock(record, fcntl.LOCK_EX)
+            json.dump(dict(host=host, port=port, title=title, mode=mode), record)
+            record.flush()
+            staging.replace(path)
+            try:
+                yield
+            finally:
+                path.unlink(missing_ok=True)
+        finally:
+            staging.unlink(missing_ok=True)
+
+
+def live_previews(directory, host):
+    previews = []
+    for path in directory.glob(f"{host.encode().hex()}-*.json"):
+        try:
+            with path.open() as record:
+                try:
+                    fcntl.flock(record, fcntl.LOCK_SH | fcntl.LOCK_NB)
+                except BlockingIOError:
+                    entry = json.load(record)
+                    if entry["host"] == host:
+                        previews.append({key: entry[key] for key in ("port", "title", "mode")})
+                # An unlocked record belongs to a relay that has exited.
+        except (FileNotFoundError, ValueError, KeyError):
+            continue
+    return sorted(previews, key=lambda entry: entry["port"])
 
 
 def loopback_backend(value):
@@ -142,17 +205,25 @@ async def serve(args):
         timeout = ClientTimeout(total=None, sock_connect=5)
         async with ClientSession(timeout=timeout) as client:
             preview = Preview(client, args.backend, origin)
+            directory = registry_directory()
+
+            async def get_previews(request):
+                return web.json_response({"previews": live_previews(directory, args.host)},
+                                         headers={"Cache-Control": "no-store"})
+
             app = web.Application(middlewares=[check_host])
             app.router.add_get("/", preview.root)
             app.router.add_get("/outline", preview.get_outline)
+            app.router.add_get("/previews", get_previews)
             for name in ("navigation.js", "navigation.css"):
                 app.router.add_get("/" + name, navigation_asset)
             runner = web.AppRunner(app, access_log=None, shutdown_timeout=1)
             await runner.setup()
             try:
                 await web.SockSite(runner, sock).start()
-                print(origin, flush=True)
-                await preview.read_outline()
+                with register_preview(directory, args.host, url.port, args.title, args.mode):
+                    print(origin, flush=True)
+                    await preview.read_outline()
             finally:
                 await runner.cleanup()
 
@@ -162,7 +233,8 @@ def main():
     parser.add_argument("backend", type=loopback_backend)
     parser.add_argument("--host", required=True)
     parser.add_argument("--port", required=True, type=int)
-    parser.add_argument("--mode", choices=("document", "slide"), help=argparse.SUPPRESS)
+    parser.add_argument("--mode", choices=("document", "slide"))
+    parser.add_argument("--title", default="Typst preview")
     args = parser.parse_args()
     if not 0 <= args.port < 65536:
         parser.error("port must be between 0 and 65535")

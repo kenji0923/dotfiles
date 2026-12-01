@@ -24,9 +24,14 @@ return function(directory, host, port)
         local viewer = {}
         viewers[server.link] = viewer
         local output = ''
+        local title = vim.fs.basename(server.path)
+        if title == 'main.typ' then
+            title = vim.fs.basename(vim.fs.dirname(server.path))
+        end
         local job = vim.fn.jobstart({
             'python3', directory .. '/relay.py', 'http://' .. server.link,
             '--host', host, '--port', tostring(port),
+            '--title=' .. title, '--mode=' .. server.mode,
         }, {
             on_stdout = function(_, lines)
                 if viewer.url then return end
