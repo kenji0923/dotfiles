@@ -13,13 +13,17 @@ require('typst-preview').setup({
     follow_cursor = false,
     extra_args = function(main_file)
         local root = vim.env.TYPST_ROOT or vim.fs.root(main_file, '.git')
+        local args = {}
         if root then
             local fonts = vim.fs.joinpath(root, 'vendor', 'TypstKSlide', 'fonts')
             if vim.fn.isdirectory(fonts) == 1 then
-                return { '--font-path', fonts, '--ignore-system-fonts' }
+                args = { '--font-path', fonts, '--ignore-system-fonts' }
+            end
+            if vim.fn.filereadable(vim.fs.joinpath(root, 'slides', 'plot-preview.typ')) == 1 then
+                table.insert(args, '--input=study-preview=true')
             end
         end
-        return {}
+        return args
     end,
 })
 EOF
