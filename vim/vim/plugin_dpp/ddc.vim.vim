@@ -12,6 +12,31 @@ call pum#set_option(#{
 	    \	max_width: 100
 	    \ })
 
+if has('nvim')
+    function! s:set_pum_highlights() abort
+	highlight DotfilesPumNormal guifg=#e7e9ee guibg=#303a4a
+	highlight DotfilesPumSelected guifg=#ffffff guibg=#466489
+	highlight DotfilesPumBorder guifg=#8ba4b0 guibg=#303a4a
+    endfunction
+
+    augroup dotfiles_pum_highlights
+	autocmd!
+	autocmd ColorScheme * call s:set_pum_highlights()
+    augroup END
+    call s:set_pum_highlights()
+
+    call pum#set_option(#{
+	    \   blend: 0,
+	    \   border: map(['╭', '─', '╮', '│', '╯', '─', '╰', '│'],
+	    \       {_, char -> [char, 'DotfilesPumBorder']}),
+	    \   padding: v:true,
+	    \   offset_row: 1,
+	    \   offset_cmdrow: 1,
+	    \   highlight_normal_menu: 'DotfilesPumNormal',
+	    \   highlight_selected: 'DotfilesPumSelected',
+	    \ })
+endif
+
 call ddc#custom#patch_global('sources', ['lsp', 'file', 'buffer', "rg", 'vsnip'])
 
 call ddc#custom#patch_global('sourceOptions', {
