@@ -11,6 +11,7 @@ pcall(vim.keymap.del, 'n', 'grt')
 
 vim.lsp.enable('basedpyright')
 vim.lsp.enable('clangd')
+vim.lsp.enable('tinymist')
 
 vim.opt.updatetime = 500
 
