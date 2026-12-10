@@ -15,6 +15,7 @@
 - Use a default line width of 1.
 - When placing roothelper figures in documents, specify their physical width explicitly: **86 mm (8.6 cm)** for a standard single-column 700×500 canvas, and **172 mm (17.2 cm)** for a two-column 1400×500 canvas created with `CreateTwoColumnCanvas`. Preserve the aspect ratio. This pairing keeps the printed text sizes equal; do not enlarge a standard canvas to two-column width. In LaTeX use `\includegraphics[width=86mm]{...}` or `width=172mm` as appropriate, rather than an unconstrained `\linewidth`. Ensure the document text area accommodates the chosen width. See roothelper `src/document/API_REFERENCE.md` (two-column canvas) and `src/exec/test_graphics.cpp` (8 pt at 86 mm).
 - Prefer roothelper's automatic formatting over manual adjustments to text sizes, margins, line widths, and marker sizes. Inspect the roothelper codebase and call the appropriate formatting functions.
+- For series distinguished by line style, color, or marker, create the legend in the ROOT plotting code with roothelper. Use the plotted objects as entries so the legend samples match the curves in the exported figure. Use `roothelper::PutLegend()` for object titles or `roothelper::PlaceLegend()` for a populated `TLegend`.
 - When a vector format other than PDF is required, use roothelper's conversion script to generate SVG.
 - Before embedding a PDF in software that does not handle PDF page rotation correctly, use the same script to normalize the rotation while preserving the intended appearance.
 
