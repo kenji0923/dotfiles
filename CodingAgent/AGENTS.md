@@ -13,6 +13,7 @@
 - For projects that use CERN ROOT, use [roothelper](https://github.com/kenji0923/roothelper) for data management and plot formatting. Look for a local checkout or installation. If it cannot be found, ask the user how to proceed.
 - Use sentence case for axis titles, for example: `Frequency #minus 1,234,567 (GHz)`.
 - Use a default line width of 1.
+- Write the micro sign, the degree sign and the plus-minus sign in axis titles, legends and other figure text with roothelper's constants `roothelper::kMicro`, `roothelper::kDegree` and `roothelper::kPlusMinus` (or the macro `RH_MICRO` when joining string literals, for example `"Time (" RH_MICRO "s)"`). Do not use the TLatex codes `#mu`, `#circ` or `#pm` for them: those come from the slanted serif Symbol font, whereas the constants are drawn upright in the current sans-serif font. See the section "Sans-serif text symbols" in roothelper `graphics.h`.
 - When placing roothelper figures in documents, specify their physical width explicitly: **86 mm (8.6 cm)** for a standard single-column 700×500 canvas, and **172 mm (17.2 cm)** for a two-column 1400×500 canvas created with `CreateTwoColumnCanvas`. Preserve the aspect ratio. This pairing keeps the printed text sizes equal; do not enlarge a standard canvas to two-column width. In LaTeX use `\includegraphics[width=86mm]{...}` or `width=172mm` as appropriate, rather than an unconstrained `\linewidth`. Ensure the document text area accommodates the chosen width. See roothelper `src/document/API_REFERENCE.md` (two-column canvas) and `src/exec/test_graphics.cpp` (8 pt at 86 mm).
 - Prefer roothelper's automatic formatting over manual adjustments to text sizes, margins, line widths, and marker sizes. Inspect the roothelper codebase and call the appropriate formatting functions.
 - For series distinguished by line style, color, or marker, create the legend in the ROOT plotting code with roothelper. Use the plotted objects as entries so the legend samples match the curves in the exported figure. Use `roothelper::PutLegend()` for object titles or `roothelper::PlaceLegend()` for a populated `TLegend`.
@@ -23,6 +24,7 @@
 
 - Use HTML for general-purpose documents so they are easy to read.
 - For documents with substantial mathematical content, use LuaLaTeX instead if the required toolchain is installed.
+- For slides, use the Beamer theme [BeamerKSlide](https://github.com/kenji0923/BeamerKSlide). Before writing a slide, read its `README.md` and `AGENTS.md` (frame macros, fonts, units, figure sizes and known build pitfalls). Look for a local checkout; if none is found, clone it.
 
 ## Agentbridge identity across sessions and forks
 
