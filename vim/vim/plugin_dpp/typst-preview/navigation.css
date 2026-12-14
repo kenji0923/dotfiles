@@ -76,7 +76,13 @@
   flex-wrap: wrap;
   gap: 0.5rem;
 }
-#typst-preview-switcher input { width: 6ch; font: inherit; }
+#typst-preview-port { width: 6ch; font: inherit; }
+#typst-preview-switcher .typst-preview-shortcuts:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.45rem;
+}
 #typst-toc {
   grid-column: 1;
   grid-row: 2;

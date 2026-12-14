@@ -5,19 +5,22 @@
     const button = document.createElement("button");
     button.id = "typst-preview-toggle";
     button.type = "button";
-    button.textContent = "プレビュー切替";
+    button.textContent = "Previews";
     const panel = document.createElement("section");
     panel.id = "typst-preview-switcher";
     panel.setAttribute("popover", "auto");
-    panel.setAttribute("aria-label", "同じホストのプレビュー");
+    panel.setAttribute("aria-label", "Previews on this host");
     panel.innerHTML = `
       <div role="status"></div>
-      <nav aria-label="起動中のプレビュー"></nav>
+      <nav aria-label="Running previews"></nav>
+      <label class="typst-preview-shortcuts" hidden>
+        <input type="checkbox"> Tinymist shortcuts
+      </label>
       <form>
-        <label for="typst-preview-port">ポート番号</label>
+        <label for="typst-preview-port">Port</label>
         <input id="typst-preview-port" type="text" inputmode="numeric"
                pattern="[0-9]{1,5}" maxlength="5" required>
-        <button type="submit">開く</button>
+        <button type="submit">Open</button>
       </form>`;
     button.setAttribute("popovertarget", panel.id);
     button.setAttribute("aria-controls", panel.id);
@@ -26,7 +29,15 @@
 
     const list = panel.querySelector("nav");
     const status = panel.querySelector("[role=status]");
-    const field = panel.querySelector("input");
+    const field = panel.querySelector("#typst-preview-port");
+    const shortcutOption = panel.querySelector(".typst-preview-shortcuts");
+    if (document.querySelector('meta[name="typst-shortcut-control"]')) {
+      const checkbox = shortcutOption.querySelector("input");
+      shortcutOption.hidden = false;
+      checkbox.addEventListener("change", () => {
+        document.documentElement.dataset.typstShortcuts = checkbox.checked ? "on" : "off";
+      });
+    }
     function urlForPort(port) {
       if (!Number.isInteger(port) || port < 1 || port > 65535) return null;
       const url = new URL("/", location.origin);
@@ -39,7 +50,7 @@
       event.preventDefault();
       const url = urlForPort(Number(field.value));
       if (!url) {
-        field.setCustomValidity("1 から 65535 のポート番号を指定してください。");
+        field.setCustomValidity("Enter a port from 1 to 65535.");
         field.reportValidity();
         return;
       }
@@ -47,7 +58,7 @@
     });
 
     async function loadPreviews(signal) {
-      status.textContent = "一覧を読み込み中…";
+      status.textContent = "Loading previews…";
       list.replaceChildren();
       try {
         const response = await fetch("/previews", { cache: "no-store", signal });
@@ -67,16 +78,16 @@
             hasOther = true;
           }
           const name = document.createElement("span");
-          name.textContent = preview.title || "プレビュー";
+          name.textContent = preview.title || "Preview";
           const detail = document.createElement("small");
-          detail.textContent = [preview.mode, ":" + preview.port, current && "表示中"]
+          detail.textContent = [preview.mode, ":" + preview.port, current && "Current"]
             .filter(Boolean).join(" · ");
           row.append(name, detail);
           list.append(row);
         }
-        status.textContent = hasOther ? "" : "ほかに起動中のプレビューはありません。";
+        status.textContent = hasOther ? "" : "No other previews are running.";
       } catch {
-        if (!signal.aborted) status.textContent = "一覧を取得できません。ポート番号を指定できます。";
+        if (!signal.aborted) status.textContent = "Could not load previews. Enter a port to open one.";
       }
     }
 
@@ -107,7 +118,7 @@
     const button = document.createElement("button");
     button.id = "typst-toc-toggle";
     button.type = "button";
-    button.textContent = "目次";
+    button.textContent = "Contents";
     button.setAttribute("aria-controls", "typst-toc");
     button.setAttribute("aria-expanded", "false");
     document.getElementById("typst-top-toolbar-navigator").replaceWith(button);
@@ -115,7 +126,7 @@
 
     const menu = document.createElement("nav");
     menu.id = "typst-toc";
-    menu.setAttribute("aria-label", "目次");
+    menu.setAttribute("aria-label", "Contents");
     const narrow = window.matchMedia("(max-width: 42rem)");
     container.classList.add("with-slide-toc");
     viewport.tabIndex = -1;
@@ -188,7 +199,8 @@
         }
         collect(headings, 0);
         for (let page = 1; page <= count; page++) {
-          const entries = byPage.get(page) || [{ title: `${page} ページ`, depth: 0 }];
+          const fallback = page === 1 ? "Title page" : `Page ${page}`;
+          const entries = byPage.get(page) || [{ title: fallback, depth: 0 }];
           for (const entry of entries) {
             const link = document.createElement("a");
             link.href = `#page=${page}`;
@@ -197,7 +209,7 @@
             const title = document.createElement("span");
             title.textContent = entry.title;
             link.append(title);
-            if (byPage.has(page)) {
+            if (page === 1 || byPage.has(page)) {
               const number = document.createElement("small");
               number.textContent = String(page);
               link.append(number);
@@ -214,8 +226,8 @@
     }
 
     async function refreshOutline() {
-      if (menu.hidden || document.hidden) return;
-      markCurrentPage();
+      if (document.hidden) return;
+      if (!menu.hidden) markCurrentPage();
       if (loading) return;
       loading = true;
       try {
@@ -223,6 +235,7 @@
         const response = await fetch("/outline", { cache: "no-store", headers });
         if (response.ok) {
           const outline = await response.json();
+          if (typeof outline.title === "string" && outline.title) document.title = outline.title;
           if (Array.isArray(outline.items)) {
             headings = outline.items;
             etag = response.headers.get("ETag") || "";
@@ -236,16 +249,13 @@
       }
     }
 
-    let refreshTimer;
     function setOpen(open) {
       menu.hidden = !open;
       container.classList.toggle("toc-open", open);
       button.setAttribute("aria-expanded", String(open));
-      clearInterval(refreshTimer);
       if (open) {
         drawMenu();
         refreshOutline();
-        refreshTimer = setInterval(refreshOutline, 1200);
       }
     }
     button.addEventListener("click", () => setOpen(menu.hidden));
@@ -314,6 +324,8 @@
     }
     applyHash();
     setOpen(!narrow.matches);
+    document.addEventListener("visibilitychange", refreshOutline);
+    setInterval(refreshOutline, 1200);
     if (continuous) return; // Leave ordinary wheel and touch scrolling to the browser.
 
     let lastMotion = -Infinity;

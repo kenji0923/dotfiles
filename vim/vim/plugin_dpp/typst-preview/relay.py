@@ -6,10 +6,12 @@ import asyncio
 from contextlib import contextmanager
 import errno
 import fcntl
+from html import escape
 import ipaddress
 import json
 import os
 from pathlib import Path
+import re
 import socket
 import stat
 import sys
@@ -52,11 +54,16 @@ def register_preview(directory, host, port, title, mode):
         staging = Path(record.name)
         try:
             fcntl.flock(record, fcntl.LOCK_EX)
-            json.dump(dict(host=host, port=port, title=title, mode=mode), record)
-            record.flush()
+            def publish_title(name):
+                record.seek(0)
+                json.dump(dict(host=host, port=port, title=name, mode=mode), record)
+                record.truncate()
+                record.flush()
+
+            publish_title(title)
             staging.replace(path)
             try:
-                yield
+                yield publish_title
             finally:
                 path.unlink(missing_ok=True)
         finally:
@@ -118,12 +125,18 @@ async def forward_messages(source, destination):
 
 
 class Preview:
-    def __init__(self, client, backend, origin):
+    def __init__(self, client, backend, origin, title):
         self.client = client
         self.backend = backend
         self.origin = origin
-        self.outline = b'{"items":[]}'
+        self.title = title
+        self.items = []
+        self.outline = self.encode_outline()
         self.revision = 0
+
+    def encode_outline(self):
+        return json.dumps({"items": self.items, "title": self.title},
+                          ensure_ascii=False).encode()
 
     async def root(self, request):
         browser = web.WebSocketResponse(max_msg_size=0)
@@ -155,8 +168,26 @@ class Preview:
                 html = await upstream.text()
         except (ClientError, OSError) as exc:
             raise web.HTTPBadGateway(text="Preview is unavailable") from exc
+        # Guard Tinymist's source-mapping handler itself so ordinary document
+        # links and the browser's other click handlers still receive clicks.
+        handler = "const sourceMappingHandler = docRoot.sourceMappingHandler = async (event) => {"
+        html = html.replace(handler, handler + "\n    if (!event.ctrlKey || event.button !== 0) return;", 1)
+        # These are Tinymist's page-navigation and zoom keyboard handlers.
+        keyboard_handlers = (
+            ('window.addEventListener("keydown", (e) => {', "e"),
+            ("const keydownEventHandler = (event) => {", "event"),
+        )
         tags = ('<script defer src="/navigation.js"></script>'
                 '<link rel="stylesheet" href="/navigation.css">')
+        if all(signature in html for signature, _ in keyboard_handlers):
+            for signature, event in keyboard_handlers:
+                guard = ('if (document.documentElement.dataset.typstShortcuts !== "on" '
+                         f'|| {event}.defaultPrevented) return;')
+                html = html.replace(signature, f"{signature}\n      {guard}", 1)
+            tags += '<meta name="typst-shortcut-control" content="available">'
+        html = re.sub(r"<title\b[^>]*>.*?</title>",
+                      lambda _: f"<title>{escape(self.title)}</title>",
+                      html, count=1, flags=re.IGNORECASE | re.DOTALL)
         html = html.replace("</head>", tags + "</head>", 1)
         return web.Response(text=html, content_type="text/html", headers={"Cache-Control": "no-store"})
 
@@ -166,7 +197,7 @@ class Preview:
             raise web.HTTPNotModified(headers=headers)
         return web.Response(body=self.outline, content_type="application/json", headers=headers)
 
-    async def read_outline(self):
+    async def read_updates(self, publish_title):
         reader = asyncio.StreamReader(limit=8 * 1024 * 1024)
         transport, _ = await asyncio.get_running_loop().connect_read_pipe(
             lambda: asyncio.StreamReaderProtocol(reader), sys.stdin.buffer)
@@ -174,11 +205,18 @@ class Preview:
             async for line in reader:
                 try:
                     update = json.loads(line)
-                    if not isinstance(update, dict) or not isinstance(update.get("items"), list):
-                        continue
-                    body = json.dumps({"items": update["items"]}, ensure_ascii=False).encode()
                 except (ValueError, UnicodeError):
                     continue
+                if not isinstance(update, dict):
+                    continue
+                items = update.get("items")
+                title = update.get("title")
+                if isinstance(items, list):
+                    self.items = items
+                if isinstance(title, str) and title and title != self.title:
+                    self.title = title
+                    publish_title(title)
+                body = self.encode_outline()
                 if body != self.outline:
                     self.outline = body
                     self.revision += 1
@@ -204,7 +242,7 @@ async def serve(args):
 
         timeout = ClientTimeout(total=None, sock_connect=5)
         async with ClientSession(timeout=timeout) as client:
-            preview = Preview(client, args.backend, origin)
+            preview = Preview(client, args.backend, origin, args.title)
             directory = registry_directory()
 
             async def get_previews(request):
@@ -221,9 +259,9 @@ async def serve(args):
             await runner.setup()
             try:
                 await web.SockSite(runner, sock).start()
-                with register_preview(directory, args.host, url.port, args.title, args.mode):
+                with register_preview(directory, args.host, url.port, args.title, args.mode) as publish_title:
                     print(origin, flush=True)
-                    await preview.read_outline()
+                    await preview.read_updates(publish_title)
             finally:
                 await runner.cleanup()
 

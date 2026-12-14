@@ -2,9 +2,15 @@
 
 Open a deck in Neovim and run `:TypstPreview document` for a continuous, vertically scrolling preview. Run `:TypstPreview slide` for one page at a time. Open the URL shown by Neovim through the lab SOCKS proxy. Use `:messages` to see the URL again.
 
-The left sidebar shows the headings from the current compilation. Click a heading to jump to its page. In document mode the wheel scrolls smoothly through the pages. In slide mode it advances or rewinds one slide per wheel gesture. The 目次 button toggles the sidebar. On narrow screens it starts collapsed. `:TypstPreviewStop` closes the preview.
+The left sidebar shows the headings from the current compilation. If the first page has no heading, it is listed as **Title page**. Page numbers include the cover and match the updated TypstKSlide footer. Click a heading to jump to its page. In document mode the wheel scrolls smoothly through the pages. In slide mode it advances or rewinds one slide per wheel gesture. The **Contents** button toggles the sidebar. On narrow screens it starts collapsed. `:TypstPreviewStop` closes the preview.
 
-Click **プレビュー切替** beside **目次** to open another running preview in the same tab. The list shows the deck name, display mode and port, including previews opened in other Neovim sessions on the same host and user account. Open the menu again to refresh the list. You can also enter a port number directly. Links use the hostname already open in your browser, so the same SOCKS route applies.
+Browser and Neovim tabs use the theme's `short-title` when available. Otherwise `main.typ` uses its parent directory and other Typst files use the filename stem. The title is refreshed when the document is saved. Both TypstKSlide and TypstKSreport expose their `short-title` argument to the preview.
+
+Ctrl-click rendered content to jump to its Typst source. The editor switches to the Neovim tab that started that preview. If the tab has been closed, the click does not jump into another tab.
+
+Click **Previews** beside **Contents** to open another running preview in the same tab. The list shows the deck name, display mode and port, including previews opened in other Neovim sessions on the same host and user account. Open the menu again to refresh the list. You can also enter a port number directly. Links use the hostname already open in your browser, so the same SOCKS route applies.
+
+Tinymist's keyboard shortcuts are off by default so browser extensions such as Vimium can handle the keys. Enable **Tinymist shortcuts** in the **Previews** menu to use the built-in shortcuts for the current page. Reloading the page resets the toggle to off.
 
 For previews already open when installing this change, reload the browser to get the button and manual port entry. Restart a preview with `:TypstPreviewStop` followed by `:TypstPreview slide` or `:TypstPreview document` to enable its listing. Newly started Neovim sessions supply the deck name and display mode.
 
