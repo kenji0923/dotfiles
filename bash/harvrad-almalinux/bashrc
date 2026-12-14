@@ -37,3 +37,15 @@ export SLEPC_DIR=/opt/slepc
 
 # Added by Antigravity CLI installer
 export PATH="/home/kshu/.local/bin:$PATH"
+
+# roothelper (~/opt/roothelper)
+export PATH=$HOME/opt/roothelper/bin:$PATH
+export ROOT_INCLUDE_PATH=$HOME/opt/roothelper/include${ROOT_INCLUDE_PATH:+:$ROOT_INCLUDE_PATH}
+export CMAKE_PREFIX_PATH=$HOME/opt/roothelper${CMAKE_PREFIX_PATH:+:$CMAKE_PREFIX_PATH}
+
+# opencode
+export PATH=/home/kshu/.opencode/bin:$PATH
+
+# mcp-agent-mail
+. /home/FanLabAdmin/.config/containers/systemd/agent-mail.env
+export HTTP_BEARER_TOKEN
