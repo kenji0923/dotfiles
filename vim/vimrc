@@ -109,23 +109,31 @@ const s:dpp_src = s:dpp_get_repositry_path(s:dpp_repo)
 execute 'set runtimepath^=' .. s:dpp_src
 execute 'helptags ' .. s:dpp_src .. '/doc'
 
-if s:dpp_base->dpp#min#load_state()
+let s:dpp_load_failed = dpp#min#load_state(s:dpp_base)
+if s:dpp_load_failed
     for dpp_addon_path in s:dpp_addon_repo
 	let repositry_path = s:dpp_get_repositry_path(dpp_addon_path)
 	execute 'set runtimepath^=' .. repositry_path
     endfor
     " dpp addons must be managed by dpp after creating a state
     execute 'set runtimepath^=' .. s:denops_src
-    autocmd User DenopsReady call dpp#make_state(s:dpp_base, s:dpp_config)
 endif
 
-" Custom setting
+function! s:dpp_refresh_stale_state() abort
+    if !empty(dpp#check_files(s:dpp_base))
+        call dpp#make_state(s:dpp_base, s:dpp_config)
+    endif
+endfunction
+
 augroup dpp_custom
     autocmd!
+    if s:dpp_load_failed
+        autocmd User DenopsReady ++once call dpp#make_state(s:dpp_base, s:dpp_config)
+    else
+        autocmd User DenopsReady ++once call <SID>dpp_refresh_stale_state()
+    endif
     autocmd BufWritePost *.lua,*.vim,*.toml,*.ts,vimrc,.vimrc,_vimrc
-	    \ : if !dpp#check_files()->empty()
-	    \ |   call dpp#make_state()
-	    \ | endif
+            \ call <SID>dpp_refresh_stale_state()
     autocmd User Dpp:makeStatePost echom 'dpp has made a state'
 augroup END
 
