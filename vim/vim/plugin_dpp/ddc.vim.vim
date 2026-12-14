@@ -72,7 +72,7 @@ call ddc#custom#patch_global('sourceOptions', {
 	    \	'file': {
 	    \	    'mark': '',
 	    \	    'isVolatile': v:true,
-	    \       'forceCompletionPattern': '\S*/\S*|\.\.?',
+	    \       'forceCompletionPattern': '\S*/\S*|\.\.?'
 	    \	},
 	    \	'input': {
 	    \	    'mark': 'input',
