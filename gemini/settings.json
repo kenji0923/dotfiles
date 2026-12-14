@@ -10,7 +10,12 @@
   },
   "general": {
     "previewFeatures": true,
-    "preferredEditor": "neovim"
+    "preferredEditor": "neovim",
+    "sessionRetention": {
+      "warningAcknowledged": true,
+      "enabled": true,
+      "maxAge": "30d"
+    }
   },
   "tools": {
     "autoAccept": true
