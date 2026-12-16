@@ -1,7 +1,13 @@
 # Link dotfiles/bash to ~/.bash
 
 export PATH=~/.node/gen/node_modules/.bin:/usr/local/neovim/bin:/usr/local/vim/bin:~/.local/bin:/home/kshu/.dotnet/tools:$PATH
-. /usr/local/root/bin/thisroot.sh
+
+# >>> linux-setup compute >>>
+# The computing environment of linux-setup (compute/setup-user.sh).
+if [ -f "$HOME/.config/linux-setup/compute.sh" ]; then
+  . "$HOME/.config/linux-setup/compute.sh"
+fi
+# <<< linux-setup compute <<<
 
 alias vim=nvim
 
@@ -28,12 +34,6 @@ if [ -z "$SSH_AUTH_SOCK" ]; then
         ssh-agent -a "$SSH_AUTH_SOCK" >/dev/null
     fi
 fi
-
-export PETSC_DIR=/opt/petsc
-export PETSC_ARCH_DEBUG=arch-linux-c-debug
-export PETSC_ARCH_OPT=arch-linux-c-opt 
-export SLEPC_DIR=/opt/slepc
-
 
 # Added by Antigravity CLI installer
 export PATH="/home/kshu/.local/bin:$PATH"
