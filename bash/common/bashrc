@@ -7,7 +7,7 @@ PS1='[\u@\h \W]\$ '
 if [ -r /etc/profile.d/bash-color-prompt.sh ]; then
   . /etc/profile.d/bash-color-prompt.sh
   if declare -F prompt_traditional >/dev/null; then
-    prompt_traditional "${PROMPT_COLOR:-32}"
+    PS1='\[\e[${PROMPT_COLOR:-32}m\][\u@\h \W]\[\e[0m\]\$ '
   fi
 fi
 
