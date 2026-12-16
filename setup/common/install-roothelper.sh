@@ -14,7 +14,9 @@
 #                 installed already (see <prefix>/share/roothelper/stamp).
 #   --dry-run     Show what would be done.
 #
-# The build directory is ~/.cache/roothelper/build-<ROOT version>. Run it
+# The build directory is ~/.cache/roothelper/build-<ROOT version>-<source>.
+# Without --source, the version on GitHub is built, which can be older than a
+# checkout of your own: give --source for that. Run it
 # again after a new ROOT: programs and libraries built against another ROOT
 # version do not load. The site's bashrc sets ROOT_INCLUDE_PATH and
 # CMAKE_PREFIX_PATH. This script links the CLI tools into ~/.local/bin
@@ -95,7 +97,9 @@ if ! "${force}" && [[ "${commit}" != *+changes && -f "${stamp}" &&
       "$(cat "${stamp}")" == "${wanted}" ]]; then
   echo "Installed already (${wanted}); --force to build again."
 else
-  build="${kCache}/build-${root_version}"
+  # One build directory per source and ROOT version: CMake refuses to reuse a
+  # build directory for another source.
+  build="${kCache}/build-${root_version}-$(printf '%s' "$(realpath "${source_dir}")" | md5sum | cut -c1-8)"
   Run cmake -S "${source_dir}/src" -B "${build}" \
     -DCMAKE_INSTALL_PREFIX="${prefix}" -DCMAKE_BUILD_TYPE=Release
   Run cmake --build "${build}" -j "$(nproc)"
