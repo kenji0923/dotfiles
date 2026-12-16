@@ -14,6 +14,8 @@ Codex, Claude Code and OpenCode from this checkout into your home directory.
 Existing files and conflicting links are skipped by default.
 For rhel/harvard, run LinuxSetup's compute/setup-user.sh separately to
 generate ~/.config/linux-setup/compute.sh, which the profile loads if present.
+Install Codex CLI and Claude Code in ~/.local/bin using their native installers
+if missing (requires curl).
 Install Deno in ~/.local/bin for Neovim if missing (requires unzip).
 Build the latest stable Neovim release in ~/.cache/neovim, install in ~/opt/neovim and link
 ~/.local/bin/nvim. Requires a C toolchain, Make, CMake, Ninja, gettext,
@@ -118,6 +120,7 @@ link_file CodingAgent/AGENTS.md "$config/opencode/AGENTS.md"
 if [[ $distro/$site == rhel/harvard ]]; then
   tool_args=()
   "$dry_run" && tool_args+=(--dry-run)
+  "$repo/setup/common/install-coding-agents.sh" "${tool_args[@]}"
   "$repo/setup/common/install-deno.sh" "${tool_args[@]}"
   "$repo/setup/common/install-neovim.sh" "${tool_args[@]}"
   "$repo/setup/common/install-cppprojbuilder.sh" "${tool_args[@]}"
