@@ -39,7 +39,6 @@ fi
 export PATH="/home/kshu/.local/bin:$PATH"
 
 # roothelper (~/opt/roothelper)
-export PATH=$HOME/opt/roothelper/bin:$PATH
 export ROOT_INCLUDE_PATH=$HOME/opt/roothelper/include${ROOT_INCLUDE_PATH:+:$ROOT_INCLUDE_PATH}
 export CMAKE_PREFIX_PATH=$HOME/opt/roothelper${CMAKE_PREFIX_PATH:+:$CMAKE_PREFIX_PATH}
 

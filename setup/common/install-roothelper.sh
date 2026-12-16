@@ -16,9 +16,9 @@
 #
 # The build directory is ~/.cache/roothelper/build-<ROOT version>. Run it
 # again after a new ROOT: programs and libraries built against another ROOT
-# version do not load. The shell setup (PATH, ROOT_INCLUDE_PATH,
-# CMAKE_PREFIX_PATH) is in the site's bashrc of these dotfiles; this script
-# sets up ~/.rootlogon.C and the fontconfig link, as roothelper's README says.
+# version do not load. The site's bashrc sets ROOT_INCLUDE_PATH and
+# CMAKE_PREFIX_PATH. This script links the CLI tools into ~/.local/bin
+# and sets up ~/.rootlogon.C and the fontconfig link.
 
 set -euo pipefail
 
@@ -106,6 +106,24 @@ else
 fi
 
 # One-time user setup (roothelper README, "Installation").
+Run mkdir -p "$HOME/.local/bin"
+for tool in rooti ProcessPDF CreateRootClangd; do
+  executable="$prefix/bin/$tool"
+  link="$HOME/.local/bin/$tool"
+  if [[ ! -x $executable ]] && ! "$dry_run"; then
+    echo "Missing executable: $executable" >&2
+    exit 1
+  fi
+  if [[ -L $link && $link -ef $executable ]]; then
+    continue
+  fi
+  if [[ -e $link || -L $link ]]; then
+    echo "Keeping existing command: $link" >&2
+    continue
+  fi
+  Run ln -sT "$(realpath -m -- "$executable")" "$link"
+done
+
 setup="${prefix}/share/roothelper"
 if [[ ! -e "${HOME}/.rootlogon.C" ]]; then
   Run cp "${setup}/setup/rootlogon.C" "${HOME}/.rootlogon.C"

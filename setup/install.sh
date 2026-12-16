@@ -17,7 +17,8 @@ generate ~/.config/linux-setup/compute.sh, which the profile loads if present.
 For this profile, install cppprojbuilder and kstudy under ~/opt and link
 CreateCppProject, AddCppLibrary and kstudy into ~/.local/bin. This requires
 Git, authenticated gh and Python 3.11+. Links to ~/.local/cppprojbuilder
-are migrated. Build roothelper into ~/opt/roothelper using /opt/root or ROOT on PATH.
+are migrated. Build roothelper into ~/opt/roothelper using /opt/root or ROOT
+on PATH and link rooti, ProcessPDF and CreateRootClangd into ~/.local/bin.
 
   --dry-run   Show planned changes without writing anything.
   --backup    Save conflicting files and links as NAME.~1~, NAME.~2~, etc.
