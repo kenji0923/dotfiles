@@ -1,5 +1,7 @@
 # Typst slide preview on LaserLabLinux0
 
+While a preview is running, Neovim checks loaded, unmodified `.typ` files every 750 ms, even in an inactive tmux window. Reloads also reach the preview for hidden imports. Unsaved buffers and buffers with `noautoread` are left alone.
+
 Open a deck in Neovim and run `:TypstPreview document` for a continuous, vertically scrolling preview. Run `:TypstPreview slide` for one page at a time. Open the URL shown by Neovim through the lab SOCKS proxy. Use `:messages` to see the URL again.
 
 The left sidebar shows the headings from the current compilation. If the first page has no heading, it is listed as **Title page**. Page numbers include the cover and match the updated TypstKSlide footer. Click a heading to jump to its page. In document mode the wheel scrolls smoothly through the pages. In slide mode it advances or rewinds one slide per wheel gesture. The **Contents** button toggles the sidebar. On narrow screens it starts collapsed. `:TypstPreviewStop` closes the preview.

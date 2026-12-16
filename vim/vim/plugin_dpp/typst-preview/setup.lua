@@ -13,3 +13,4 @@ require('typst-preview').setup({
     get_root = titles.root,
     extra_args = titles.typst_args,
 })
+dofile(directory .. '/refresh.lua')
