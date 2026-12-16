@@ -15,9 +15,9 @@ Existing files and conflicting links are skipped by default.
 For rhel/harvard, run LinuxSetup's compute/setup-user.sh separately to
 generate ~/.config/linux-setup/compute.sh, which the profile loads if present.
 Install Deno in ~/.local/bin for Neovim if missing (requires unzip).
-Build Neovim nightly in ~/.cache/neovim, install in ~/opt/neovim and link
+Build the latest stable Neovim release in ~/.cache/neovim, install in ~/opt/neovim and link
 ~/.local/bin/nvim. Requires a C toolchain, Make, CMake, Ninja, gettext,
-curl, tar and xz. Zig is cached for the build if needed.
+curl and tar.
 For this profile, install cppprojbuilder and kstudy under ~/opt and link
 CreateCppProject, AddCppLibrary and kstudy into ~/.local/bin. This requires
 Git, authenticated gh and Python 3.11+. Links to ~/.local/cppprojbuilder
