@@ -14,6 +14,7 @@ Codex, Claude Code and OpenCode from this checkout into your home directory.
 Existing files and conflicting links are skipped by default.
 For rhel/harvard, run LinuxSetup's compute/setup-user.sh separately to
 generate ~/.config/linux-setup/compute.sh, which the profile loads if present.
+Install Deno in ~/.local/bin for Neovim if missing (requires unzip).
 For this profile, install cppprojbuilder and kstudy under ~/opt and link
 CreateCppProject, AddCppLibrary and kstudy into ~/.local/bin. This requires
 Git, authenticated gh and Python 3.11+. Links to ~/.local/cppprojbuilder
@@ -114,6 +115,7 @@ link_file CodingAgent/AGENTS.md "$config/opencode/AGENTS.md"
 if [[ $distro/$site == rhel/harvard ]]; then
   tool_args=()
   "$dry_run" && tool_args+=(--dry-run)
+  "$repo/setup/common/install-deno.sh" "${tool_args[@]}"
   "$repo/setup/common/install-cppprojbuilder.sh" "${tool_args[@]}"
   "$repo/setup/common/install-kstudy.sh" "${tool_args[@]}"
   "$repo/setup/common/install-roothelper.sh" "${tool_args[@]}"

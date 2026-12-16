@@ -21,7 +21,11 @@ if ! shopt -oq posix; then
   fi
 fi
 
-. "$HOME/.deno/env"
+if [ -r "$HOME/.deno/env" ]; then
+  . "$HOME/.deno/env"
+elif [ -x "$HOME/.deno/bin/deno" ]; then
+  export PATH="$HOME/.deno/bin:$PATH"
+fi
 
 # Auto-start ssh-agent: one shared agent per user on a fixed socket.
 # (The old version spawned a new agent on every login and never stopped it,
@@ -45,6 +49,13 @@ export CMAKE_PREFIX_PATH=$HOME/opt/roothelper${CMAKE_PREFIX_PATH:+:$CMAKE_PREFIX
 # opencode
 export PATH=/home/kshu/.opencode/bin:$PATH
 
-# mcp-agent-mail
-. /home/FanLabAdmin/.config/containers/systemd/agent-mail.env
-export HTTP_BEARER_TOKEN
+# >>> linux-setup agent-mail >>>
+[ -r "$HOME/.config/agent-mail/env" ] && . "$HOME/.config/agent-mail/env"
+# <<< linux-setup agent-mail <<<
+
+# On the server, fall back to the local container configuration.
+if [ ! -r "$HOME/.config/agent-mail/env" ] &&
+   [ -r /home/FanLabAdmin/.config/containers/systemd/agent-mail.env ]; then
+  . /home/FanLabAdmin/.config/containers/systemd/agent-mail.env
+  export HTTP_BEARER_TOKEN
+fi
