@@ -9,8 +9,8 @@ export EDITOR="vi"
 export VISUAL="vi"
 export HISTCONTROL=ignoreboth:erasedups
 
-alias ls='ls --color=always'
-alias grep='grep --color=always'
+alias ls='ls --color=auto'
+alias grep='grep --color=auto'
  
 # . ~/.bash/common/set_ssh_agent.sh
 . ~/.bash/common/export_tmux_helper.sh
