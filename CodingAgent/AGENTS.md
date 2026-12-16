@@ -36,15 +36,38 @@
 - Put the files you create where the user or the project tells you to.
 - When no place is given, make a working directory for the task and keep
   everything you create there:
-  `~/scratch/<category>/YYYY-MM-DD_<short-description>`. `~` is the home
+  `~/labbook/<category>/YYYY-MM-DD_<short-description>`. `~` is the home
   directory (`%USERPROFILE%` on Windows), the date is today's, and the
   description is a few lowercase words joined by hyphens, for example
-  `~/scratch/analysis/2026-12-12_isomer-decay-fit`. `<category>` is one of:
+  `~/labbook/analysis/2026-12-12_isomer-decay-fit`. `<category>` is one of:
   - `document`: write-ups, reports, slides and figures for them;
   - `calculation`: simulations and numerical models;
   - `analysis`: processing and fitting of measured data;
   - `measurement`: data taking, including scripts and the data they record.
   When you continue an earlier task, reuse its directory.
+- Software that is used again and again, such as control software, a
+  library or a tool, is not a task: give it a git repository of its own,
+  `~/labbook/software/<package-name>` or, for a group of packages,
+  `~/labbook/software/<group>/<package-name>`, with no date. Commit as you
+  go. A script used only for one task stays in that task's directory. Ask
+  the user before you add a remote (GitHub, say) and whether it is public or
+  private, and keep passwords, tokens and keys out of the repository.
+  Software whose place is fixed elsewhere (labscript's user libraries,
+  repositories that already exist, services installed in `/opt`) stays
+  where it is.
+- `~/labbook` is backed up, except for the `tmp` subdirectory of a working
+  directory or a software repository. Keep what is worth keeping in the
+  working directory itself: code, inputs, notes, final results of long
+  calculations or measurements, and figures. Put trial runs, intermediate files and outputs that can be
+  made again in `tmp/` inside it, for example
+  `~/labbook/calculation/2026-12-12_trap-field-map/tmp`. When something in
+  `tmp/` turns out to be worth keeping, move it up out of `tmp/`. In a
+  software repository, build in `tmp/` too (for example
+  `cmake -S src -B tmp/build`) and list `/tmp/` in its `.gitignore`.
+- Earlier tasks may be in `~/scratch`, the former name of `~/labbook`. Leave
+  them there; it stays backed up. When you continue one of them, copy what
+  is worth keeping to a new directory in `~/labbook` and work there, and tell
+  the user. Do not delete or move anything in `~/scratch`.
 - Do not leave results in temporary directories (your scratchpad, `/tmp`,
   `%TEMP%`), in Downloads, at the top of a drive (`C:\`, `D:\`), or in new
   directories directly under the home directory. Temporary directories can
@@ -55,7 +78,7 @@
   users: when it fills up, other people's programs fail too. Put anything
   that may grow beyond about 100 MB elsewhere: builds, downloads, package
   and build caches, browser profiles and the work files of calculations go
-  into the working directory or into `~/.cache/<name>`. Point tools there
+  into the `tmp/` of the working directory or into `~/.cache/<name>`. Point tools there
   when they would otherwise use `/tmp` (for example `TMPDIR`, `GOCACHE`,
   `GOTMPDIR`), and check the free space (`df -h`) before a large job.
   Delete what you created in temporary directories when you finish.
