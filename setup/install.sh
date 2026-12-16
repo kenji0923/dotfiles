@@ -16,6 +16,7 @@ For rhel/harvard, run LinuxSetup's compute/setup-user.sh separately to
 generate ~/.config/linux-setup/compute.sh, which the profile loads if present.
 Install Codex CLI and Claude Code in ~/.local/bin using their native installers
 if missing (requires curl).
+Sync Codex display settings from CodingAgent/codex-tui.toml (Python 3.11+).
 Install Deno in ~/.local/bin for Neovim if missing (requires unzip).
 Build the latest stable Neovim release in ~/.cache/neovim, install in ~/opt/neovim and link
 ~/.local/bin/nvim. Requires a C toolchain, Make, CMake, Ninja, gettext,
@@ -121,6 +122,7 @@ if [[ $distro/$site == rhel/harvard ]]; then
   tool_args=()
   "$dry_run" && tool_args+=(--dry-run)
   "$repo/setup/common/install-coding-agents.sh" "${tool_args[@]}"
+  python3 "$repo/setup/common/sync-codex-tui.py" "${tool_args[@]}"
   "$repo/setup/common/install-deno.sh" "${tool_args[@]}"
   "$repo/setup/common/install-neovim.sh" "${tool_args[@]}"
   "$repo/setup/common/install-cppprojbuilder.sh" "${tool_args[@]}"
