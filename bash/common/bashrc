@@ -3,7 +3,11 @@
 # If not running interactively, don't do anything
 [[ $- != *i* ]] && return
 
-PS1='[\u@\h \W]\$ '
+if [ -r /etc/profile.d/bash-color-prompt.sh ]; then
+  . /etc/profile.d/bash-color-prompt.sh
+else
+  PS1='[\u@\h \W]\$ '
+fi
 
 export EDITOR="vi"
 export VISUAL="vi"
