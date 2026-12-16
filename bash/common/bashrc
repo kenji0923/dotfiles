@@ -3,10 +3,12 @@
 # If not running interactively, don't do anything
 [[ $- != *i* ]] && return
 
+PS1='[\u@\h \W]\$ '
 if [ -r /etc/profile.d/bash-color-prompt.sh ]; then
   . /etc/profile.d/bash-color-prompt.sh
-else
-  PS1='[\u@\h \W]\$ '
+  if declare -F prompt_traditional >/dev/null; then
+    prompt_traditional "${PROMPT_COLOR:-32}"
+  fi
 fi
 
 export EDITOR="vi"
