@@ -6,13 +6,17 @@ Open a deck in Neovim and run `:TypstPreview document` for a continuous, vertica
 
 ## Open a preview over SSH
 
-Both the viewer and Tinymist listen only on `127.0.0.1`. The viewer takes the first available port starting at 8000. If Neovim on linux2 shows `http://127.0.0.1:8001`, run this on the computer with your browser and leave it running:
+Both the viewer and Tinymist listen only on `127.0.0.1`. The viewer takes the first available port starting at 8000. On the computer with your browser, use the SSH config from the `ssh` submodule. A new `ssh linux2` session forwards ports 8000 through 8007 to the same ports on linux2. Use `ssh -N linux2` for a tunnel without a shell. Keep one connection open for all eight ports.
+
+Open the exact URL from Neovim, for example `http://127.0.0.1:8001`. The viewer checks the HTTP Host and WebSocket Origin. If a local port is already in use, SSH cannot forward that port. A preview assigned a port above 8007 needs an additional forward. For another shell while the tunnel is running, use `ssh -o ClearAllForwardings=yes linux2` to avoid duplicate listeners.
+
+On a client without these forwards, you can forward an individual port manually:
 
 ```sh
 ssh -N -L 127.0.0.1:8001:127.0.0.1:8001 linux2
 ```
 
-Open the exact URL from Neovim. Use the displayed port on both sides of the tunnel because the viewer checks the HTTP Host and WebSocket Origin. Forward each additional preview port you want to use. When the browser and Neovim run on the same machine, open the URL directly.
+When the browser and Neovim run on the same machine, open the URL directly.
 
 ## Navigation
 
