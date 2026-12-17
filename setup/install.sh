@@ -14,23 +14,27 @@ Codex, Claude Code and OpenCode from this checkout into your home directory.
 Existing files and conflicting links are skipped by default.
 For rhel/harvard, run LinuxSetup's compute/setup-user.sh separately to
 generate ~/.config/linux-setup/compute.sh, which the profile loads if present.
-Install Codex CLI and Claude Code in ~/.local/bin using their native installers
-if missing (requires curl).
-Sync Codex display settings from CodingAgent/codex-tui.toml (Python 3.11+).
-Install fzf in ~/.local/bin if missing (requires authenticated gh, tar and gzip).
-Install Deno in ~/.local/bin for Neovim if missing (requires unzip).
-Install tree-sitter CLI for nvim-treesitter if version 0.26.1 or later is missing (requires gzip).
-Build the latest stable Neovim release in ~/.cache/neovim, install in ~/opt/neovim and link
-~/.local/bin/nvim. Requires a C toolchain, Make, CMake, Ninja, gettext,
-curl and tar.
-For this profile, install cppprojbuilder and kstudy under ~/opt and link
-CreateCppProject, AddCppLibrary and kstudy into ~/.local/bin. This requires
-Git, authenticated gh and Python 3.11+. Links to ~/.local/cppprojbuilder
-are migrated. Build roothelper into ~/opt/roothelper using /opt/root or ROOT
-on PATH and link rooti, ProcessPDF and CreateRootClangd into ~/.local/bin.
-Clone kslabbook/kslabbook-tools into ~/labbook/software/kslabbook-tools and
-link kslb into ~/.local/bin (requires authenticated gh with access to the
-kslabbook organization, and Python 3.10+).
+
+Then install the same tools on every profile, in ~/.local/bin and ~/opt,
+keeping the ones already there. A tool that cannot be installed is reported
+at the end and the others are still installed.
+- Codex CLI and Claude Code, with their native installers (curl).
+- Codex display settings from CodingAgent/codex-tui.toml (Python 3.11+).
+- fzf (authenticated gh, tar, gzip), Deno for Neovim (unzip), tree-sitter
+  CLI 0.26.1 or later for nvim-treesitter (gzip).
+- Neovim, the latest stable release built in ~/.cache/neovim, installed in
+  ~/opt/neovim and linked as ~/.local/bin/nvim (a C toolchain, Make, CMake,
+  Ninja, gettext, curl, tar).
+- cppprojbuilder and kstudy under ~/opt, linked as CreateCppProject,
+  AddCppLibrary and kstudy (Git, authenticated gh, Python 3.11+). Links to
+  ~/.local/cppprojbuilder are migrated.
+- kslb: kslabbook/kslabbook-tools cloned into
+  ~/labbook/software/kslabbook-tools (gh with access to kslabbook, Python
+  3.10+).
+- roothelper, built into ~/opt/roothelper with /opt/root or the ROOT on PATH,
+  linked as rooti, ProcessPDF and CreateRootClangd. Skipped without ROOT.
+For wsl, also wsl2-ssh-agent in ~/.local/bin, so that ssh uses the keys of
+Windows' ssh-agent (authenticated gh).
 
   --dry-run   Show planned changes without writing anything.
   --backup    Save conflicting files and links as NAME.~1~, NAME.~2~, etc.
@@ -122,18 +126,45 @@ if ! "$link_skipped"; then
 fi
 link_file CodingAgent/AGENTS.md "$config/opencode/AGENTS.md"
 
-# Site-specific tools.
-if [[ $distro/$site == rhel/harvard ]]; then
-  tool_args=()
-  "$dry_run" && tool_args+=(--dry-run)
-  "$repo/setup/common/install-coding-agents.sh" "${tool_args[@]}"
-  python3 "$repo/setup/common/sync-codex-tui.py" "${tool_args[@]}"
-  "$repo/setup/common/install-fzf.sh" "${tool_args[@]}"
-  "$repo/setup/common/install-deno.sh" "${tool_args[@]}"
-  "$repo/setup/common/install-tree-sitter.sh" "${tool_args[@]}"
-  "$repo/setup/common/install-neovim.sh" "${tool_args[@]}"
-  "$repo/setup/common/install-cppprojbuilder.sh" "${tool_args[@]}"
-  "$repo/setup/common/install-kstudy.sh" "${tool_args[@]}"
-  "$repo/setup/common/install-kslb.sh" "${tool_args[@]}"
-  "$repo/setup/common/install-roothelper.sh" "${tool_args[@]}"
+# Tools: the same on every profile, in ~/.local/bin and ~/opt. A tool that
+# cannot be installed (a missing prerequisite, say) is reported at the end;
+# the others are still installed.
+tool_args=()
+"$dry_run" && tool_args+=(--dry-run)
+# On WSL, look for tools as the WSL shells will: without the Windows PATH,
+# which bash/wsl/personal/bashrc removes. A Windows npm shim of codex, say,
+# must not count as installed.
+if [[ $distro == wsl ]]; then
+  PATH=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '^/mnt/[a-z]/' |
+         paste -sd:)
+  export PATH
+fi
+failed=()
+install_tool() {
+  "$@" "${tool_args[@]}" || failed+=("$(basename -- "${@: -1}")")
+}
+common="$repo/setup/common"
+install_tool "$common/install-coding-agents.sh"
+install_tool python3 "$common/sync-codex-tui.py"
+install_tool "$common/install-fzf.sh"
+install_tool "$common/install-deno.sh"
+install_tool "$common/install-tree-sitter.sh"
+install_tool "$common/install-neovim.sh"
+install_tool "$common/install-cppprojbuilder.sh"
+install_tool "$common/install-kstudy.sh"
+install_tool "$common/install-kslb.sh"
+if [[ -f /opt/root/bin/thisroot.sh ]] || command -v root-config >/dev/null; then
+  install_tool "$common/install-roothelper.sh"
+else
+  echo 'Skipping roothelper: no ROOT in /opt/root or on PATH.'
+fi
+
+# WSL only.
+if [[ $distro == wsl ]]; then
+  install_tool "$repo/setup/wsl/install-wsl2-ssh-agent.sh"
+fi
+
+if (( ${#failed[@]} )); then
+  printf 'Not installed: %s\n' "${failed[*]}" >&2
+  exit 1
 fi
