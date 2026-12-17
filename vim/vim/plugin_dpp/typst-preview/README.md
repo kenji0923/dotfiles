@@ -1,6 +1,10 @@
 # Typst previews in Neovim
 
-While a preview is running, Neovim checks loaded, unmodified `.typ` files every 750 ms, even in an inactive tmux window. Reloads also reach the preview for hidden imports. Unsaved buffers and buffers with `noautoread` are left alone.
+Neovim checks unmodified `.typ` buffers every 750 ms while a preview is running, including hidden imports in an inactive tmux window. It respects `noautoread` and never overwrites unsaved edits. Saving, unloading or externally reloading a file resyncs the open Typst sources under that preview’s project root.
+
+After a compile error Neovim retries once when editing pauses. A persistent error leaves the last successful rendering in place. Once the document compiles again, the viewer requests one complete rendering from Tinymist after a short pause. External reloads also trigger a full rendering. This works in both preview modes without changing the URL.
+
+If the browser is still showing an old version, run `:TypstPreviewRefresh` from any buffer. It resyncs the running previews in this Neovim session, including unsaved Typst edits, and requests a complete rendering on success. It neither saves the buffers nor starts a new preview.
 
 Open a deck in Neovim and run `:TypstPreview document` for a continuous, vertically scrolling preview. Run `:TypstPreview slide` for one page at a time. Neovim prints the URL without opening a browser. Use `:messages` to see it again.
 

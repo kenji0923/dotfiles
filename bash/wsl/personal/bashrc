@@ -3,7 +3,9 @@
 # Remove Windows paths from PATH to improve completion speed
 PATH=$(echo "$PATH" | tr ':' '\n' | grep -v '^/mnt/c' | tr '\n' ':' | sed 's/:$//')
 
-export PATH=~/local/bin:/usr/local/tmux/bin:/usr/local/neovim/bin:/usr/local/root/bin:/usr/local/vim/bin:~/.cargo/bin:$PATH
+# ~/.local/bin holds the tools of setup/install.sh; ~/local/bin and
+# /usr/local/* are older installations, kept for machines that have them.
+export PATH=~/.local/bin:~/local/bin:/usr/local/tmux/bin:/usr/local/neovim/bin:/usr/local/root/bin:/usr/local/vim/bin:~/.cargo/bin:$PATH
 
 alias vim=nvim
 
@@ -19,10 +21,20 @@ fi
 
 export PETSC_DIR=/usr/local/petsc
 export PETSC_ARCH_DEBUG=arch-linux-c-debug
-export PETSC_ARCH_OPT=arch-linux-c-opt 
+export PETSC_ARCH_OPT=arch-linux-c-opt
 export SLEPC_DIR=/usr/local/slepc
 
-. "$HOME/.deno/env"
+if [ -r "$HOME/.deno/env" ]; then
+  . "$HOME/.deno/env"
+elif [ -x "$HOME/.deno/bin/deno" ]; then
+  export PATH="$HOME/.deno/bin:$PATH"
+fi
+
+# roothelper (~/opt/roothelper)
+if [ -d "$HOME/opt/roothelper" ]; then
+  export ROOT_INCLUDE_PATH=$HOME/opt/roothelper/include${ROOT_INCLUDE_PATH:+:$ROOT_INCLUDE_PATH}
+  export CMAKE_PREFIX_PATH=$HOME/opt/roothelper${CMAKE_PREFIX_PATH:+:$CMAKE_PREFIX_PATH}
+fi
 
 # For VcXsrv
 # Set wsl network to the mirroring mode
@@ -30,7 +42,10 @@ export DISPLAY=localhost:0.0
 # export LIBGL_ALWAYS_INDIRECT=true
 # export LIBGL_ALWAYS_SOFTWARE=true
 
-eval $(~/local/bin/wsl2-ssh-agent)
+# ssh with the keys of Windows' ssh-agent (setup/wsl/install-wsl2-ssh-agent.sh)
+if command -v wsl2-ssh-agent >/dev/null; then
+  eval "$(wsl2-ssh-agent)"
+fi
 
 export NVM_DIR="$HOME/.nvm"
 nvm_lazy_load() {
@@ -45,6 +60,3 @@ nvm_lazy_load() {
 for cmd in nvm node npm npx; do
     eval "$cmd() { nvm_lazy_load $cmd \"\$@\"; }"
 done
-
-# Added by Antigravity CLI installer
-export PATH="/home/kshu/.local/bin:$PATH"

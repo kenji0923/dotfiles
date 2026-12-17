@@ -119,6 +119,12 @@ return function(directory, host, port, titles)
         if job <= 0 then return fallback() end
 
         viewer.job = job
+        server.refresh_browser = function()
+            if not viewer.closed and not viewer.exited then
+                vim.fn.chansend(job, '{"refresh":true}\n')
+            end
+        end
+
         server.listenerss.outline = server.listenerss.outline or {}
         table.insert(server.listenerss.outline, function(event)
             if not viewer.closed and not viewer.exited then
