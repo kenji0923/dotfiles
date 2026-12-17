@@ -28,6 +28,9 @@ CreateCppProject, AddCppLibrary and kstudy into ~/.local/bin. This requires
 Git, authenticated gh and Python 3.11+. Links to ~/.local/cppprojbuilder
 are migrated. Build roothelper into ~/opt/roothelper using /opt/root or ROOT
 on PATH and link rooti, ProcessPDF and CreateRootClangd into ~/.local/bin.
+Clone kslabbook/kslabbook-tools into ~/labbook/software/kslabbook-tools and
+link kslb into ~/.local/bin (requires authenticated gh with access to the
+kslabbook organization, and Python 3.10+).
 
   --dry-run   Show planned changes without writing anything.
   --backup    Save conflicting files and links as NAME.~1~, NAME.~2~, etc.
@@ -131,5 +134,6 @@ if [[ $distro/$site == rhel/harvard ]]; then
   "$repo/setup/common/install-neovim.sh" "${tool_args[@]}"
   "$repo/setup/common/install-cppprojbuilder.sh" "${tool_args[@]}"
   "$repo/setup/common/install-kstudy.sh" "${tool_args[@]}"
+  "$repo/setup/common/install-kslb.sh" "${tool_args[@]}"
   "$repo/setup/common/install-roothelper.sh" "${tool_args[@]}"
 fi

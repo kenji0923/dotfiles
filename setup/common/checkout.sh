@@ -18,23 +18,26 @@ run() {
   "$dry_run" || "$@"
 }
 
-# Install a CLI checkout under ~/opt, preserving local edits.
+# Install a CLI checkout, preserving local edits. By default the repository
+# is kenji0923/<name> and the checkout ~/opt/<name>.
+# Usage: install_checkout <name> [<owner/repository> [<checkout>]]
 install_checkout() {
   local name=$1 origin changes
-  local checkout="$HOME/opt/$name"
+  local repository=${2:-kenji0923/$name}
+  local checkout=${3:-$HOME/opt/$name}
   if [[ ! -e $checkout && ! -L $checkout ]]; then
     if ! "$dry_run" && ! gh auth status --hostname github.com >/dev/null; then
       echo 'Sign in with gh auth login and rerun the installer.' >&2
       exit 1
     fi
-    run mkdir -p "$HOME/opt"
-    run gh repo clone "kenji0923/$name" "$checkout"
+    run mkdir -p "$(dirname -- "$checkout")"
+    run gh repo clone "$repository" "$checkout"
     return
   fi
 
   origin=$(git -C "$checkout" config --get remote.origin.url 2>/dev/null || true)
   case "${origin%.git}" in
-    "https://github.com/kenji0923/$name"|"git@github.com:kenji0923/$name") ;;
+    "https://github.com/$repository"|"git@github.com:$repository") ;;
     *) echo "Unexpected $name checkout: $checkout" >&2; exit 1 ;;
   esac
   if [[ ! -d $checkout/.git ]]; then
@@ -46,5 +49,8 @@ install_checkout() {
     echo "Skipping update of modified checkout: $checkout" >&2
     exit 0
   fi
-  run git -C "$checkout" pull --ff-only
+  # gh's credentials, as for the clone, whatever git is set up with.
+  run git -C "$checkout" -c credential.https://github.com.helper= \
+    -c 'credential.https://github.com.helper=!gh auth git-credential' \
+    pull --ff-only
 }
