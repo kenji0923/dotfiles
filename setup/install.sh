@@ -17,6 +17,7 @@ generate ~/.config/linux-setup/compute.sh, which the profile loads if present.
 Install Codex CLI and Claude Code in ~/.local/bin using their native installers
 if missing (requires curl).
 Sync Codex display settings from CodingAgent/codex-tui.toml (Python 3.11+).
+Install fzf in ~/.local/bin if missing (requires authenticated gh, tar and gzip).
 Install Deno in ~/.local/bin for Neovim if missing (requires unzip).
 Install tree-sitter CLI for nvim-treesitter if version 0.26.1 or later is missing (requires gzip).
 Build the latest stable Neovim release in ~/.cache/neovim, install in ~/opt/neovim and link
@@ -124,6 +125,7 @@ if [[ $distro/$site == rhel/harvard ]]; then
   "$dry_run" && tool_args+=(--dry-run)
   "$repo/setup/common/install-coding-agents.sh" "${tool_args[@]}"
   python3 "$repo/setup/common/sync-codex-tui.py" "${tool_args[@]}"
+  "$repo/setup/common/install-fzf.sh" "${tool_args[@]}"
   "$repo/setup/common/install-deno.sh" "${tool_args[@]}"
   "$repo/setup/common/install-tree-sitter.sh" "${tool_args[@]}"
   "$repo/setup/common/install-neovim.sh" "${tool_args[@]}"
