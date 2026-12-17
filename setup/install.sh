@@ -37,6 +37,9 @@ at the end and the others are still installed.
   linked as rooti, ProcessPDF and CreateRootClangd. Skipped without ROOT.
 For wsl, also wsl2-ssh-agent in ~/.local/bin, so that ssh uses the keys of
 Windows' ssh-agent (authenticated gh).
+On WSL, migrate an existing ~/pwsh link to Windows pwsh.exe into ~/.local/bin.
+Otherwise link PowerShell 7 from Scoop (~/winhome or /mnt/c/Users/$USER)
+or Program Files if available.
 
   --dry-run   Show planned changes without writing anything.
   --backup    Save conflicting files and links as NAME.~1~, NAME.~2~, etc.
@@ -168,6 +171,7 @@ fi
 
 # WSL only.
 if [[ $distro == wsl ]]; then
+  install_tool "$repo/setup/wsl/install-pwsh.sh"
   install_tool "$repo/setup/wsl/install-wsl2-ssh-agent.sh"
 fi
 
