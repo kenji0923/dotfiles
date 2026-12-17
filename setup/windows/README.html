@@ -17,7 +17,7 @@ Windows 側は一般ユーザーの Windows PowerShell 5.1 または PowerShell 
 <pre><code>$src = '\\wsl.localhost\Ubuntu\home\kshu\.dotfiles'
 $dst = Join-Path $env:LOCALAPPDATA 'dotfiles\source'
 New-Item -ItemType Directory -Force -Path $dst | Out-Null
-foreach ($dir in 'setup','WindowsTerminal','CorvusSKK','AutoHotkey','CodingAgent') {
+foreach ($dir in 'setup','script','WindowsTerminal','CorvusSKK','AutoHotkey','CodingAgent') {
     Copy-Item -LiteralPath (Join-Path $src $dir) -Destination $dst -Recurse -Force
 }
 Set-Location $dst</code></pre>
@@ -36,7 +36,14 @@ Windows Terminal と <a href="https://github.com/microsoft/winget-pkgs/tree/mast
 <dd><a href="https://github.com/yuru7/PlemolJP/releases/tag/v3.1.0">PlemolJP Console NF</a> の標準、太字、斜体、太字斜体をユーザー単位で登録する。新規登録後はサインアウトして再ログインする。</dd>
 <dt>Skk</dt>
 <dd>CorvusSKK の <code>%APPDATA%\CorvusSKK\config.xml</code> を配置し、<a href="https://github.com/skk-dev/dict">公開辞書</a> 6 種のうち不足分を <code>%USERPROFILE%\.skk</code> に取得する。
-初回は CorvusSKK の設定で辞書一覧を確認し、<strong>「取込」</strong>を押す。必要なら Windows の日本語キーボードに CorvusSKK を追加する。個人辞書、取込済み辞書、単語同期の <code>init.lua</code> は変更しない。</dd>
+初回は CorvusSKK の設定で辞書一覧を確認し、<strong>「取込」</strong>を押す。必要なら Windows の日本語キーボードに CorvusSKK を追加する。この項目だけを選ぶ場合、個人辞書や単語同期は変更しない。</dd>
+<dt>WordSync</dt>
+<dd>既定で実行する。個人の OneDrive が利用可能なら、単語の登録・削除・再登録を <code>OneDrive\data\CorvusSKK</code> で共有する。
+同期先は既存の設定を優先する。別のフォルダーを使う場合は <code>-SharedRoot</code> に絶対パスを指定する。
+初回はローカルの個人辞書を退避し、必要なら Scoop で Python を導入して、ログオン時と 5 分ごとのタスクを登録する。
+OneDrive の設定が済んでいない場合は、サインイン後に <code>.\setup\install.ps1 -Component WordSync</code> を実行する。
+導入中は日本語入力を止める。既存の設定と同じ場合はタスクを再登録しない。
+共有を行わない場合は <code>-Component Apps,Fonts,Skk,Terminal,Agents,Startup</code> を指定する。</dd>
 <dt>Terminal</dt>
 <dd>既定の起動先は PowerShell 7。Ubuntu プロファイルでは <code>wsl.exe -d Ubuntu --cd ~</code> を実行する。MSYS2 は Scoop にある場合だけ追加。既存の Scoop ポータブル版だけがある環境ではその設定先を使う。</dd>
 <dt>Agents</dt>
@@ -47,4 +54,12 @@ Windows Terminal と <a href="https://github.com/microsoft/winget-pkgs/tree/mast
 </dl>
 <p>個別実行では指定した項目だけを処理する。失敗した項目は最後にまとめて表示される。原因を解消したら同じコマンドを再実行できる。
 設定を戻す場合は対象アプリを閉じ、現在のファイルを別名にして退避した <code>.bak</code> を元の名前に戻す。自動起動の変更は <code>shell:startup</code> で確認できる。</p>
+<h2>WSL の Neovim と共有する場合</h2>
+<p>Windows のタスクが初回同期を終えたら、WSL 側の Neovim で <code>:DppInstall</code> を完了して閉じる。
+以下を実行すると既存の skkeleton 個人辞書も共有先に送られる。Box へのリンクだった場合は、リンクをローカルコピーに置き換え、Box 上の元ファイルを残す。</p>
+<pre><code>cd ~/.dotfiles
+python3 -B script/corvusskk-sync/skkeleton_sync.py --install ~/winhome/OneDrive/data/CorvusSKK</code></pre>
+<p>一括セットアップでは <code>setup/install.sh --distro wsl --site personal --skk-sync ~/winhome/OneDrive/data/CorvusSKK</code> を使える。
+Neovim の起動時、起動中は 5 分ごと、終了時に同期する。手動同期は <code>:SkkSync</code>。
+<a href="../../script/corvusskk-sync/README.md">同期の仕組みと復旧方法</a>も参照。</p>
 </html>

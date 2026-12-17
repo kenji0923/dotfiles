@@ -101,3 +101,65 @@ function Install-Startup($startup = [Environment]::GetFolderPath('Startup')) {
         New-StartupLink 'VcXsrv' "$scoopRoot\apps\vcxsrv\current\vcxsrv.exe" ':0 -multiwindow -clipboard -wgl -listen tcp'
     }
 }
+
+function Install-WordSync {
+    $runtime = "$env:LOCALAPPDATA\CorvusSKKSync"
+    $config = "$runtime\config.json"
+    $dir = "$env:APPDATA\CorvusSKK"
+    $bundle = "$repo\script\corvusskk-sync"
+    $saved = $null
+    $share = $SharedRoot
+    if (Test-Path -LiteralPath $config) {
+        $saved = Get-Content -LiteralPath $config -Raw -Encoding UTF8 | ConvertFrom-Json
+        if (!$share) { $share = $saved.shared }
+        if ($share.TrimEnd('\') -ne $saved.shared -or $dir -ne $saved.local) {
+            throw 'A different WordSync location is already configured.'
+        }
+    }
+    if (!$share) {
+        $cloud = if ($env:OneDriveConsumer) { $env:OneDriveConsumer } else { $env:OneDrive }
+        if (!$cloud -or !(Test-Path -LiteralPath $cloud -PathType Container)) {
+            Write-Warning 'Sign in to OneDrive, then rerun -Component WordSync.'
+            return
+        }
+        $share = "$cloud\data\CorvusSKK"
+    }
+    if (![IO.Path]::IsPathRooted($share)) { throw 'Use an absolute -SharedRoot path.' }
+    Write-Host "WordSync: $share"
+    if (!(Test-Path -LiteralPath "$dir\config.xml") -and !($WhatIf -and 'Skk' -in $Component)) {
+        Write-Warning 'Configure CorvusSKK, then rerun -Component WordSync.'
+        return
+    }
+    if ($saved -and !(Test-Path -LiteralPath $share -PathType Container)) {
+        throw 'Existing WordSync share is unavailable.'
+    }
+    $python = $null
+    foreach ($candidate in @($saved.python, "$scoopRoot\apps\python\current\python.exe",
+        (Get-Command python.exe -ErrorAction SilentlyContinue).Source)) {
+        if (!$candidate -or $candidate -like '*\WindowsApps\*' -or !(Test-Path -LiteralPath $candidate)) { continue }
+        if (!(Test-Path -LiteralPath (Join-Path (Split-Path $candidate) 'pythonw.exe'))) { continue }
+        & $candidate -B -c 'import sys; sys.exit(sys.version_info < (3,10))'
+        if (!$LASTEXITCODE) { $python = $candidate; break }
+    }
+    if (!$python) {
+        Invoke-PackageCommand "$scoopRoot\shims\scoop.cmd" @('install','python')
+        $python = "$scoopRoot\apps\python\current\python.exe"
+    }
+    $files = 'SyncHook.lua','Sync.ps1','Sync.pyw','corvus_sync.py','deletion_sync.py'
+    if ($saved -and $python -eq $saved.python -and
+        (Test-Path "$dir\init.lua") -and
+        ((Get-Content "$dir\init.lua" -TotalCount 1) -eq '-- CorvusSKK WordSync managed hook v2') -and
+        (Get-ScheduledTask -TaskName CorvusSKK-WordSync -ErrorAction SilentlyContinue)) {
+        $changed = $files | Where-Object {
+            !(Test-Path "$runtime\$_") -or
+            ([IO.File]::ReadAllText("$runtime\$_").Replace("`r`n","`n").TrimEnd() -cne
+             [IO.File]::ReadAllText("$bundle\$_").Replace("`r`n","`n").TrimEnd())
+        }
+        if (!$changed) { Write-Host 'Keeping installed WordSync and scheduled task'; return }
+    }
+    Write-Host 'Install WordSync and schedule at logon and every five minutes'
+    if ($WhatIf) { return }
+    if ((Get-Item -LiteralPath $dir -Force).LinkType) { throw 'Inspect linked CorvusSKK directory before migration.' }
+    New-Folder $share
+    Invoke-PackageCommand powershell.exe @('-NoProfile','-File',"$bundle\Install.ps1",'-SharedRoot',$share,'-PythonExe',$python)
+}

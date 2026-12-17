@@ -3,7 +3,7 @@ set -euo pipefail
 
 usage() {
   cat <<'USAGE'
-Usage: setup/install.sh --distro DISTRO --site SITE [--dry-run] [--backup]
+Usage: setup/install.sh --distro DISTRO --site SITE [--dry-run] [--backup] [--skk-sync DIR]
 
 Supported profiles:
   setup/install.sh --distro rhel --site harvard
@@ -41,6 +41,9 @@ On WSL, migrate an existing ~/pwsh link to Windows pwsh.exe into ~/.local/bin.
 Otherwise link PowerShell 7 from Scoop (~/winhome or /mnt/c/Users/$USER)
 or Program Files if available.
 
+  --skk-sync DIR  WSL only, after :DppInstall. Share the skkeleton user dictionary
+                  with CorvusSKK under DIR (OneDrive/data/CorvusSKK).
+                  Replace a linked dictionary with a local copy, keeping the target.
   --dry-run   Show planned changes without writing anything.
   --backup    Save conflicting files and links as NAME.~1~, NAME.~2~, etc.
               Existing directories are always skipped.
@@ -52,15 +55,18 @@ dry_run=false
 backup=false
 distro=
 site=
+skk_sync=
 while (( $# )); do
   case "$1" in
-    --distro|--site)
+    --distro|--site|--skk-sync)
       if [[ -z ${2:-} || $2 == --* ]]; then
         echo "Missing value for $1" >&2
         exit 2
       fi
       if [[ $1 == --distro ]]; then
         distro=$2
+      elif [[ $1 == --skk-sync ]]; then
+        skk_sync=$2
       else
         site=$2
       fi
@@ -77,6 +83,10 @@ case "$distro/$site" in
   rhel/harvard|wsl/personal) ;;
   *) echo "Missing or unsupported profile: $distro/$site" >&2; usage >&2; exit 2 ;;
 esac
+if [[ -n $skk_sync && $distro != wsl ]]; then
+  echo '--skk-sync needs a WSL profile' >&2
+  exit 2
+fi
 
 script=$(readlink -f -- "${BASH_SOURCE[0]}")
 repo=$(realpath -e -- "$(dirname -- "$script")/..")
@@ -173,6 +183,17 @@ fi
 if [[ $distro == wsl ]]; then
   install_tool "$repo/setup/wsl/install-pwsh.sh"
   install_tool "$repo/setup/wsl/install-wsl2-ssh-agent.sh"
+  if [[ -n $skk_sync ]]; then
+    if ! "$install_preview"; then
+      echo 'Cannot enable WordSync without the managed Neovim configuration.' >&2
+      failed+=(skkeleton_sync.py)
+    elif "$dry_run"; then
+      printf 'Would migrate the skkeleton dictionary and publish it to %s\n' "$skk_sync"
+    else
+      python3 -B "$repo/script/corvusskk-sync/skkeleton_sync.py" --install "$skk_sync" ||
+        failed+=(skkeleton_sync.py)
+    fi
+  fi
 fi
 
 if (( ${#failed[@]} )); then

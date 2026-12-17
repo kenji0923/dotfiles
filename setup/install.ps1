@@ -15,9 +15,10 @@ specified. See setup/windows/README.html for prerequisites and manual steps.
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('Apps','Terminal','Fonts','Skk','Agents','Startup')]
-    [string[]] $Component = @('Apps','Fonts','Skk','Terminal','Agents','Startup'),
+    [ValidateSet('Apps','Terminal','Fonts','Skk','WordSync','Agents','Startup')]
+    [string[]] $Component = @('Apps','Fonts','Skk','WordSync','Terminal','Agents','Startup'),
     [Alias('DryRun')][switch] $WhatIf,
+    [string] $SharedRoot,
     [switch] $Backup
 )
 
@@ -130,7 +131,7 @@ function Install-Agents {
 
 if ($WhatIf) { Write-Host 'Preview only. No changes will be made.' }
 $failed = @()
-foreach ($part in 'Apps','Fonts','Skk','Terminal','Agents','Startup') {
+foreach ($part in 'Apps','Fonts','Skk','WordSync','Terminal','Agents','Startup') {
     if ($part -notin $Component) { continue }
     Write-Host "[$part]"
     try { & "Install-$part" }
