@@ -45,6 +45,8 @@ return function(directory, host, port, titles)
     local servers = require('typst-preview.servers')
     local init = servers.init
     local viewers = {}
+    local python = vim.fn.expand('~/.local/share/typst-preview/venv/bin/python')
+    if vim.fn.executable(python) == 0 then python = 'python3' end
 
     servers.init = function(path, mode, callback)
         -- The server opens asynchronously. Capture the caller's tab now.
@@ -69,11 +71,28 @@ return function(directory, host, port, titles)
     end
 
     events.listen = function(server)
-        local viewer = {}
+        local viewer = {path = server.path}
         viewers[server.link] = viewer
+        local close = server.close
+        server.close = function()
+            viewer.closed = true
+            viewers[server.link] = nil
+            if viewer.job and not viewer.exited then
+                pcall(vim.fn.chanclose, viewer.job, 'stdin')
+            end
+            close()
+        end
+
+        -- Keep the loopback preview usable on hosts without the Python viewer.
+        local function fallback()
+            viewer.url = 'http://' .. server.link
+            vim.notify('Typst preview: using plain Tinymist. Check Python and aiohttp.', vim.log.levels.WARN)
+            show(viewer.url)
+        end
+        if vim.fn.executable(python) == 0 then return fallback() end
         local output = ''
         local job = vim.fn.jobstart({
-            'python3', directory .. '/relay.py', 'http://' .. server.link,
+            python, directory .. '/relay.py', 'http://' .. server.link,
             '--host', host, '--port', tostring(port),
             '--title=' .. titles.name(server.path), '--mode=' .. server.mode,
         }, {
@@ -92,32 +111,14 @@ return function(directory, host, port, titles)
                     vim.notify('Typst preview: ' .. message, vim.log.levels.WARN)
                 end
             end,
-            on_exit = function(_, code)
+            on_exit = function()
                 viewer.exited = true
-                viewer.url = nil
-                if not viewer.closed and code ~= 0 then
-                    vim.notify('Typst preview viewer exited (' .. code .. ')', vim.log.levels.ERROR)
-                end
+                if not viewer.closed then fallback() end
             end,
         })
-        if job <= 0 then
-            viewers[server.link] = nil
-            vim.notify('Could not start the Typst preview viewer with python3', vim.log.levels.ERROR)
-            return
-        end
+        if job <= 0 then return fallback() end
 
         viewer.job = job
-        viewer.path = server.path
-        local close = server.close
-        server.close = function()
-            viewer.closed = true
-            viewers[server.link] = nil
-            if not viewer.exited then
-                pcall(vim.fn.chanclose, job, 'stdin')
-            end
-            close()
-        end
-
         server.listenerss.outline = server.listenerss.outline or {}
         table.insert(server.listenerss.outline, function(event)
             if not viewer.closed and not viewer.exited then
@@ -128,7 +129,7 @@ return function(directory, host, port, titles)
 
     titles.on_change(function(path, title)
         for _, viewer in pairs(viewers) do
-            if viewer.path == path and not viewer.exited then
+            if viewer.path == path and viewer.job and not viewer.exited then
                 vim.fn.chansend(viewer.job, vim.json.encode({ title = title }) .. '\n')
             end
         end

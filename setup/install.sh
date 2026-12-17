@@ -12,6 +12,8 @@ Supported profiles:
 Run as the target user. Link the selected ~/.bashrc, Bash helpers, tmux, Vim, Neovim, ROOT,
 Codex, Claude Code and OpenCode from this checkout into your home directory.
 Existing files and conflicting links are skipped by default.
+For Neovim Typst previews, use python3 with aiohttp or install it in a private
+environment under ~/.local/share/typst-preview (requires Python 3 with venv).
 For rhel/harvard, run LinuxSetup's compute/setup-user.sh separately to
 generate ~/.config/linux-setup/compute.sh, which the profile loads if present.
 Install Codex CLI and Claude Code in ~/.local/bin using their native installers
@@ -99,6 +101,9 @@ link_file() {
   fi
 }
 
+tool_args=()
+"$dry_run" && tool_args+=(--dry-run)
+
 link_file bash "$HOME/.bash"
 if ! "$link_skipped"; then
   link_file "bash/$distro/$site/bashrc" "$HOME/.bashrc"
@@ -109,6 +114,11 @@ if ! "$link_skipped"; then
   link_file vim/vimrc "$HOME/.vimrc"
   if ! "$link_skipped"; then
     link_file vim/init.vim "$config/nvim/init.vim"
+    if ! "$link_skipped"; then
+      if ! "$repo/setup/common/install-typst-preview.sh" "${tool_args[@]}"; then
+        echo 'Typst viewer setup failed. Neovim will use the plain preview URL.' >&2
+      fi
+    fi
   fi
 fi
 link_file ROOT/rootrc "$HOME/.rootrc"
@@ -121,8 +131,6 @@ link_file CodingAgent/AGENTS.md "$config/opencode/AGENTS.md"
 
 # Site-specific tools.
 if [[ $distro/$site == rhel/harvard ]]; then
-  tool_args=()
-  "$dry_run" && tool_args+=(--dry-run)
   "$repo/setup/common/install-coding-agents.sh" "${tool_args[@]}"
   python3 "$repo/setup/common/sync-codex-tui.py" "${tool_args[@]}"
   "$repo/setup/common/install-fzf.sh" "${tool_args[@]}"
