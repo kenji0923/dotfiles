@@ -108,6 +108,11 @@ return function(directory, host, port, titles)
 
         viewer.job = job
         viewer.path = server.path
+        server.refresh_browser = function()
+            if not viewer.closed and not viewer.exited then
+                vim.fn.chansend(job, '{"refresh":true}\n')
+            end
+        end
         local close = server.close
         server.close = function()
             viewer.closed = true

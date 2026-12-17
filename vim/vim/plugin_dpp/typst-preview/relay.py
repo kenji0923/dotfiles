@@ -133,6 +133,7 @@ class Preview:
         self.items = []
         self.outline = self.encode_outline()
         self.revision = 0
+        self.upstreams = set()
 
     def encode_outline(self):
         return json.dumps({"items": self.items, "title": self.title},
@@ -150,11 +151,13 @@ class Preview:
                 raise web.HTTPBadGateway(text="Preview is unavailable") from exc
             async with upstream:
                 await browser.prepare(request)
+                self.upstreams.add(upstream)
                 tasks = [asyncio.create_task(forward_messages(browser, upstream)),
                          asyncio.create_task(forward_messages(upstream, browser))]
                 try:
                     await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
                 finally:
+                    self.upstreams.discard(upstream)
                     for task in tasks:
                         task.cancel()
                     await asyncio.gather(*tasks, return_exceptions=True)
@@ -208,6 +211,12 @@ class Preview:
                 except (ValueError, UnicodeError):
                     continue
                 if not isinstance(update, dict):
+                    continue
+                if update.get("refresh") is True:
+                    # Use the viewer's normal initial handshake to replace its
+                    # incremental render without reloading the page or URL.
+                    await asyncio.gather(*(ws.send_str("current") for ws in self.upstreams
+                                           if not ws.closed), return_exceptions=True)
                     continue
                 items = update.get("items")
                 title = update.get("title")
