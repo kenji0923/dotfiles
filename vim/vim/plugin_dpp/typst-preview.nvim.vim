@@ -1,5 +1,5 @@
 " hook_source {{{
 
-lua dofile(vim.fn.expand('~/.vim/plugin_dpp/typst-preview/setup.lua'))
+lua dofile(vim.g.dotfiles_vim_dir .. '/plugin_dpp/typst-preview/setup.lua')
 
 " }}}

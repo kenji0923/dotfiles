@@ -1,12 +1,6 @@
 " hook_add {{{
 "
-if has('win32')
-    let s:vim_base_dir = expand('~/_vim/')
-else
-    let s:vim_base_dir = expand('~/.vim/')
-endif
-
-let g:vsnip_snippet_dir = s:vim_base_dir .. 'vim-vsip'
+let g:vsnip_snippet_dir = g:dotfiles_vim_dir .. '/vim-vsip'
 const s:friendly_snippets_dir = dpp#get('friendly-snippets')['rtp'] .. '/snippets'
 let g:vsnip_snippet_dirs = [ 
 	    \ s:friendly_snippets_dir,

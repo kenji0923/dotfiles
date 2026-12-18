@@ -1,6 +1,8 @@
 set nocompatible
 
-if has('win32')
+if has('win32') && has('nvim')
+    let s:vim_base_dir = stdpath('state') . '/dotfiles/'
+elseif has('win32')
     let s:vim_base_dir = expand('~/_vim/')
 else
     let s:vim_base_dir = expand('~/.vim/')
@@ -39,19 +41,19 @@ set hlsearch
 
 " Backup, undo, tmp
 set backup
-execute 'set backupdir=' .. s:vim_base_dir .. 'backup'
+let &backupdir = s:vim_base_dir .. 'backup'
 call mkdir(&backupdir, "p")
 if has('persistent_undo')
     set undofile
     if has('nvim')
-	execute 'set undodir=' .. s:vim_base_dir .. 'undo_nvim'
+	let &undodir = s:vim_base_dir .. 'undo_nvim'
     else
-	execute 'set undodir=' .. s:vim_base_dir .. 'undo'
+	let &undodir = s:vim_base_dir .. 'undo'
     endif
     call mkdir(&undodir, "p")
 endif
 set swapfile
-execute 'set directory=' .. s:vim_base_dir .. 'tmp'
+let &directory = s:vim_base_dir .. 'tmp'
 call mkdir(&directory, "p")
 
 " Mapping
@@ -63,7 +65,8 @@ nnoremap gk k
 " dpp
 
 " Hooks files in the 'plugin_dpp' directory with the name of '{plugin-name}.vim' are automatically added
-const s:dpp_config = s:vim_base_dir .. 'plugin_dpp/dpp.ts'
+let g:dotfiles_vim_dir = get(g:, 'dotfiles_vim_dir', s:vim_base_dir)
+const s:dpp_config = g:dotfiles_vim_dir .. '/plugin_dpp/dpp.ts'
 
 " Set dpp base path (required)
 const s:dpp_base = expand('~/.cache/dpp/')

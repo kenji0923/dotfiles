@@ -24,16 +24,16 @@ Set-Location "$HOME\.dotfiles"
 実行ポリシーで制限される場合は、内容を確認した上で <code>powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\setup\install.ps1 -WhatIf</code> でプレビューできる。</p>
 <h2>旧環境からの切り替え</h2>
 <p>競合する設定やショートカットは既定で残す。次の例では対象を限定して、旧リンクやファイルを日時付きの <code>.bak</code> に退避してから切り替える。旧リンク先のファイルは変更しない。スタートアップのショートカットは <code>%LOCALAPPDATA%\dotfiles\backups</code> に退避する。</p>
-<pre><code>$parts = 'Terminal','Agents','PowerShell','Ssh','Startup'
+<pre><code>$parts = 'Terminal','Agents','PowerShell','Ssh','Neovim','Startup'
 .\setup\install.ps1 -Component $parts -Backup -WhatIf
 .\setup\install.ps1 -Component $parts -Backup</code></pre>
-<p>既存の Windows 版 Vim、Neovim、tmux、Alacritty は管理対象外。旧クローンを参照している場合は、そのまま残す。
+<p>既存の Windows 版 Vim、tmux、Alacritty は管理対象外。旧クローンを参照している場合は、そのまま残す。
 クローン先はインストーラー自身の場所から決まる。新しいクローンは導入後も残し、更新時はそこで <code>git pull --ff-only</code> を実行する。SSH を使う場合はサブモジュールも更新する。
-Terminal、SKK、エージェント指示、同期ツールは配置済みファイルを使うため、更新後にインストーラーを再実行する。変更のある設定を置き換える場合は対象を確認して <code>-Backup</code> を付ける。</p>
+Terminal、SKK、SSH、エージェント指示、同期ツールは配置済みファイルを使うため、更新後にインストーラーを再実行する。変更のある設定を置き換える場合は対象を確認して <code>-Backup</code> を付ける。</p>
 <h2>対象を選ぶ</h2>
 <dl>
 <dt>Apps</dt>
-<dd>未導入の場合に <a href="https://github.com/ScoopInstaller/Install">Scoop</a> を用意し、Git、PowerShell 7、AutoHotkey v2、VcXsrv、SumatraPDF を導入する。
+<dd>未導入の場合に <a href="https://github.com/ScoopInstaller/Install">Scoop</a> を用意し、Git、PowerShell 7、Neovim、Deno、Tree-sitter CLI、AutoHotkey v2、VcXsrv、SumatraPDF を導入する。
 WSL 側の <code>setup/install.sh</code> は VimTeX 用に <code>~/.local/bin/open-sumatra.sh</code> を作成する。実行ファイルの場所は <code>SUMATRA_PDF_EXE</code> に WSL 形式のパスを指定して変更できる。
 Windows Terminal と <a href="https://github.com/microsoft/winget-pkgs/tree/master/manifests/n/nathancorvussolis/corvusskk">CorvusSKK</a> は WinGet を使う。WSL やディストリビューションのインストールは含まない。</dd>
 <dt>Fonts</dt>
@@ -47,7 +47,7 @@ Windows Terminal と <a href="https://github.com/microsoft/winget-pkgs/tree/mast
 初回はローカルの個人辞書を退避し、必要なら Scoop で Python を導入して、ログオン時と 5 分ごとのタスクを登録する。
 OneDrive の設定が済んでいない場合は、サインイン後に <code>.\setup\install.ps1 -Component WordSync</code> を実行する。
 導入中は日本語入力を止める。既存の設定と同じ場合はタスクを再登録しない。
-共有を行わない場合は <code>-Component Apps,Fonts,Skk,Terminal,Agents,PowerShell,Ssh,Startup</code> を指定する。</dd>
+共有を行わない場合は <code>-Component Apps,Fonts,Skk,Terminal,Agents,PowerShell,Ssh,Neovim,Startup</code> を指定する。</dd>
 <dt>Terminal</dt>
 <dd>既定の起動先は PowerShell 7。Ubuntu プロファイルでは <code>wsl.exe -d Ubuntu --cd ~</code> を実行する。MSYS2 は Scoop にある場合だけ追加。既存の Scoop ポータブル版だけがある環境ではその設定先を使う。</dd>
 <dt>Agents</dt>
@@ -55,7 +55,9 @@ OneDrive の設定が済んでいない場合は、サインイン後に <code>.
 <dt>PowerShell</dt>
 <dd>PowerShell 7 のユーザープロファイルからクローン内の <code>pwsh\Microsoft.PowerShell_profile.ps1</code> を読み込む。</dd>
 <dt>Ssh</dt>
-<dd>サブモジュールがある場合だけ、<code>%USERPROFILE%\.ssh\config</code> の Include でクローン内の <code>ssh\ssh_config</code> を参照する。既存のファイルを <code>-Backup</code> で置き換えると、そのファイル独自の設定は退避される。</dd>
+<dd>サブモジュールの <code>ssh\ssh_config</code> から Windows 用の <code>%USERPROFILE%\.ssh\config</code> を生成する。LAN の接続判定は PowerShell に変換する。サブモジュールの更新後は <code>.\setup\install.ps1 -Component Ssh -Backup</code> で再生成する。手元で追加した設定がある場合は退避ファイルと照合する。</dd>
+<dt>Neovim</dt>
+<dd><code>%LOCALAPPDATA%\nvim\init.vim</code> からクローンの <code>vim\init.vim</code> を読み込む。WSL と共通の vimrc、dpp 設定、スニペットを使う。初回は Neovim で <code>:DppInstall</code> を実行し、完了後に再起動する。Tree-sitter のパーサー構築には C コンパイラーが必要。Typst は Windows 版のプラグイン標準プレビューを使い、WSL 用の中継処理と単語同期は実行しない。</dd>
 <dt>Startup</dt>
 <dd>ショートカットからクローン内の AutoHotkey スクリプト 3 本を直接参照し、VcXsrv と一緒に次回ログインから起動する。
 既存のショートカットや XLaunch 設定を優先する。新規の VcXsrv はディスプレイ 0 を使う。ファイアウォールや <code>.wslconfig</code> は変更しない。既存の WSL 用 Bash 設定は <code>DISPLAY=localhost:0.0</code> を使うので、ネットワーク構成を確認する。</dd>

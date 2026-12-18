@@ -15,8 +15,8 @@ specified. See setup/windows/README.html for prerequisites and manual steps.
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('Apps','Terminal','Fonts','Skk','WordSync','Agents','PowerShell','Ssh','Startup')]
-    [string[]] $Component = @('Apps','Fonts','Skk','WordSync','Terminal','Agents','PowerShell','Ssh','Startup'),
+    [ValidateSet('Apps','Terminal','Fonts','Skk','WordSync','Agents','PowerShell','Ssh','Neovim','Startup')]
+    [string[]] $Component = @('Apps','Fonts','Skk','WordSync','Terminal','Agents','PowerShell','Ssh','Neovim','Startup'),
     [Alias('DryRun')][switch] $WhatIf,
     [string] $SharedRoot,
     [switch] $Backup
@@ -157,8 +157,27 @@ function Install-Ssh {
         return
     }
     Write-Host "SSH config source: $target"
-    $include = 'Include "' + $target.Replace('\','/') + '"'
-    Write-Config "$env:USERPROFILE\.ssh\config" ($include + "`r`n")
+    # Windows OpenSSH runs Match exec through cmd.exe. Keep all other
+    # directives intact and translate only the known Bash TCP checks.
+    $probe = 'try {{ $c = New-Object Net.Sockets.TcpClient; if ($c.ConnectAsync(''{0}'',22).Wait(100)) {{ exit 0 }} }} catch {{}} exit 1'
+    $pattern = '^Match originalhost ([\w.-]+) exec "timeout 0\.1 bash -c ''exec 3<>/dev/tcp/([\w.-]+)/22'' 2>/dev/null"$'
+    $lines = foreach ($line in [IO.File]::ReadAllLines($target)) {
+        if ($line -match $pattern) {
+            'Match originalhost {0} exec "powershell.exe -NoProfile -NonInteractive -Command {1}"' -f $Matches[1],($probe -f $Matches[2])
+        } elseif ($line -match '^Match .*\bexec .*\bbash\b') {
+            throw 'Unrecognized Bash Match exec in ssh_config. Keeping the existing config.'
+        } else { $line }
+    }
+    Write-Config "$env:USERPROFILE\.ssh\config" (($lines -join "`r`n") + "`r`n")
+}
+
+function Install-Neovim {
+    $source = "$repo\vim\init.vim"
+    $path = "$env:LOCALAPPDATA\nvim\init.vim"
+    if (![IO.File]::Exists($source)) { throw "Missing: $source" }
+    Write-Host "Neovim source: $source"
+    $quoted = $source.Replace('\','/').Replace("'", "''")
+    Write-Config $path "execute 'source ' . fnameescape('$quoted')`r`n"
 }
 
 . "$PSScriptRoot\windows\apps.ps1"
@@ -166,7 +185,7 @@ function Install-Ssh {
 
 if ($WhatIf) { Write-Host 'Preview only. No changes will be made.' }
 $failed = @()
-foreach ($part in 'Apps','Fonts','Skk','WordSync','Terminal','Agents','PowerShell','Ssh','Startup') {
+foreach ($part in 'Apps','Fonts','Skk','WordSync','Terminal','Agents','PowerShell','Ssh','Neovim','Startup') {
     if ($part -notin $Component) { continue }
     Write-Host "[$part]"
     try { & "Install-$part" }

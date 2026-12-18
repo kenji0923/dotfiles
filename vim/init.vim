@@ -1,7 +1,14 @@
-set runtimepath^=~/.vim runtimepath+=~/.vim/after
+if has('win32')
+    let s:config = substitute(expand('<sfile>:p:h'), '\\', '/', 'g')
+    let g:dotfiles_vim_dir = s:config . '/vim'
+else
+    let g:dotfiles_vim_dir = expand('~/.vim')
+endif
+execute 'set runtimepath^=' . fnameescape(g:dotfiles_vim_dir)
+execute 'set runtimepath+=' . fnameescape(g:dotfiles_vim_dir . '/after')
 let &packpath = &runtimepath
 if has('win32')
-    source ~/_vimrc
+    execute 'source ' . fnameescape(s:config . '/vimrc')
 else
     source ~/.vimrc
 endif

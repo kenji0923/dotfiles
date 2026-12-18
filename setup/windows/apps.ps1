@@ -25,9 +25,10 @@ function Install-ScoopApps {
         $env:PATH = "$scoopRoot\shims;$env:PATH"
     }
     $extras = @('autohotkey','vcxsrv','sumatrapdf')
-    foreach ($name in @('git','pwsh') + $extras) {
+    foreach ($name in @('git','pwsh','deno','neovim','tree-sitter') + $extras) {
         if (Test-Path "$scoopRoot\apps\$name\current") { continue }
-        if ($name -in 'git','pwsh' -and (Get-Command "$name.exe" -ErrorAction SilentlyContinue)) { continue }
+        $exe = if ($name -eq 'neovim') { 'nvim.exe' } else { "$name.exe" }
+        if ($name -notin $extras -and (Get-Command $exe -ErrorAction SilentlyContinue)) { continue }
         if ($name -in $extras -and !(Test-Path "$scoopRoot\buckets\extras") -and !$addingExtras) {
             Invoke-PackageCommand $scoop @('bucket','add','extras')
             $addingExtras = $true

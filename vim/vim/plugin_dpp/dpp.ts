@@ -50,9 +50,8 @@ export class Config extends BaseConfig {
 
 	const [context, options] = await args.contextBuilder.get(args.denops);
 
-	const home_directory = os.homedir();
-	const vim_base_directory = os.platform() == "win32" ? "_vim" : ".vim";
-	const config_directory = path.join(home_directory, vim_base_directory, "plugin_dpp");
+	const vimDirectory = await args.denops.eval("g:dotfiles_vim_dir") as string;
+	const config_directory = path.join(vimDirectory, "plugin_dpp");
 
 	const is_nvim = await args.denops.call("has", "nvim") === 1;
 
