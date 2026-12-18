@@ -17,7 +17,10 @@ endif
 lua vim.opt.runtimepath:prepend(vim.fn.stdpath('data') .. '/site')
 
 set termguicolors
-colorscheme kanagawa-dragon
+" The theme is only available after dpp has built its first state.
+if !empty(globpath(&runtimepath, 'colors/kanagawa-dragon.vim'))
+    colorscheme kanagawa-dragon
+endif
 
 " Optional WordSync runtime. Keep the dpp checkout and personal dictionary separate.
 let s:sync_dir = expand('~/.local/share/skkeleton-sync')

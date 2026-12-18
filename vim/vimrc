@@ -123,7 +123,9 @@ if s:dpp_load_failed
 endif
 
 function! s:dpp_refresh_stale_state() abort
-    if !empty(dpp#check_files(s:dpp_base))
+    " Moving the Windows checkout can leave a cache pointing to the old _vim.
+    if (has('win32') && get(g:dpp.settings, 'config_path', '') !=# s:dpp_config)
+                \ || !empty(dpp#check_files(s:dpp_base))
         call dpp#make_state(s:dpp_base, s:dpp_config)
     endif
 endfunction
