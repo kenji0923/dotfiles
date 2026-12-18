@@ -24,10 +24,11 @@ function Install-ScoopApps {
     if (!$WhatIf -and "$scoopRoot\shims" -notin ($env:PATH -split ';')) {
         $env:PATH = "$scoopRoot\shims;$env:PATH"
     }
-    foreach ($name in 'git','pwsh','autohotkey','vcxsrv') {
+    $extras = @('autohotkey','vcxsrv','sumatrapdf')
+    foreach ($name in @('git','pwsh') + $extras) {
         if (Test-Path "$scoopRoot\apps\$name\current") { continue }
         if ($name -in 'git','pwsh' -and (Get-Command "$name.exe" -ErrorAction SilentlyContinue)) { continue }
-        if ($name -in 'autohotkey','vcxsrv' -and !(Test-Path "$scoopRoot\buckets\extras") -and !$addingExtras) {
+        if ($name -in $extras -and !(Test-Path "$scoopRoot\buckets\extras") -and !$addingExtras) {
             Invoke-PackageCommand $scoop @('bucket','add','extras')
             $addingExtras = $true
         }

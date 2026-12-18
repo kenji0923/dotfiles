@@ -30,7 +30,8 @@ Set-Location $dst</code></pre>
 <h2>対象を選ぶ</h2>
 <dl>
 <dt>Apps</dt>
-<dd>未導入の場合に <a href="https://github.com/ScoopInstaller/Install">Scoop</a> を用意し、Git、PowerShell 7、AutoHotkey v2、VcXsrv を導入する。
+<dd>未導入の場合に <a href="https://github.com/ScoopInstaller/Install">Scoop</a> を用意し、Git、PowerShell 7、AutoHotkey v2、VcXsrv、SumatraPDF を導入する。
+WSL 側の <code>setup/install.sh</code> は VimTeX 用に <code>~/.local/bin/open-sumatra.sh</code> を作成する。実行ファイルの場所は <code>SUMATRA_PDF_EXE</code> に WSL 形式のパスを指定して変更できる。
 Windows Terminal と <a href="https://github.com/microsoft/winget-pkgs/tree/master/manifests/n/nathancorvussolis/corvusskk">CorvusSKK</a> は WinGet を使う。WSL やディストリビューションのインストールは含まない。</dd>
 <dt>Fonts</dt>
 <dd><a href="https://github.com/yuru7/PlemolJP/releases/tag/v3.1.0">PlemolJP Console NF</a> の標準、太字、斜体、太字斜体をユーザー単位で登録する。新規登録後はサインアウトして再ログインする。</dd>

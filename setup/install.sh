@@ -40,6 +40,8 @@ Windows' ssh-agent (authenticated gh).
 On WSL, migrate an existing ~/pwsh link to Windows pwsh.exe into ~/.local/bin.
 Otherwise link PowerShell 7 from Scoop (~/winhome or /mnt/c/Users/$USER)
 or Program Files if available.
+Link open-sumatra.sh into ~/.local/bin on WSL for VimTeX. Install SumatraPDF
+with setup/install.ps1 -Component Apps on Windows.
 
   --skk-sync DIR  WSL only, after :DppInstall. Share the skkeleton user dictionary
                   with CorvusSKK under DIR (OneDrive/data/CorvusSKK).
@@ -134,6 +136,9 @@ if ! "$link_skipped"; then
     link_file vim/init.vim "$config/nvim/init.vim"
     if ! "$link_skipped"; then install_preview=true; fi
   fi
+fi
+if [[ $distro == wsl ]]; then
+  link_file wsl2/script/open-sumatra.sh "$HOME/.local/bin/open-sumatra.sh"
 fi
 link_file ROOT/rootrc "$HOME/.rootrc"
 link_file CodingAgent/AGENTS.md "$HOME/.codex/AGENTS.md"

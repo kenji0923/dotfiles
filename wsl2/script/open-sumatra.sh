@@ -90,40 +90,51 @@ rewrite_synctex_for_sumatra() {
   fi
 }
 
-if [[ "${SUMATRA_LAUNCHER_DRY_RUN:-0}" == "1" ]]; then
-  sumatra_executable="${SUMATRA_PDF_EXE:-}"
-  if [[ -z "$sumatra_executable" ]]; then
-    sumatra_executable="$(command -v sumatrapdf.exe || true)"
+find_sumatra() {
+  local exe scoop
+  if [[ -n ${SUMATRA_PDF_EXE:-} ]]; then
+    printf '%s\n' "$SUMATRA_PDF_EXE"
+    return
   fi
-  if [[ -z "$sumatra_executable" ]]; then
-    sumatra_executable='/mnt/c/Users/kshu/scoop/apps/sumatrapdf/current/SumatraPDF.exe'
+  if exe=$(type -P sumatrapdf.exe || type -P SumatraPDF.exe); then
+    printf '%s\n' "$exe"
+    return
   fi
 
-  printf '%q ' "$sumatra_executable" "${sumatra_args[@]}"
-  printf '\n'
-  exit 0
+  # WSL's bashrc strips Windows PATH entries. Avoid starting PowerShell
+  # when the Windows home directory is already linked.
+  local relative=apps/sumatrapdf/current/SumatraPDF.exe
+  exe="$HOME/winhome/scoop/$relative"
+  if [[ -f $exe && -x $exe ]]; then
+    printf '%s\n' "$exe"
+    return
+  fi
+
+  # The Windows login and Scoop root need not match the WSL defaults.
+  local powershell=/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe
+  [[ -x $powershell ]] || return 1
+  scoop=$("$powershell" -NoProfile -NonInteractive -Command \
+    '[Console]::OutputEncoding = [Text.Encoding]::UTF8; if ($env:SCOOP) { $env:SCOOP } else { "$env:USERPROFILE\scoop" }') || return 1
+  wslpath -u -- "${scoop%$'\r'}\\$relative"
+}
+
+if [[ ${SUMATRA_LAUNCHER_DRY_RUN:-0} == 1 || ${SUMATRA_LAUNCHER_REWRITE_ONLY:-0} != 1 ]]; then
+  sumatra_executable=$(find_sumatra || true)
+  if [[ ${SUMATRA_LAUNCHER_DRY_RUN:-0} == 1 && -n $sumatra_executable ]]; then
+    printf '%q ' "$sumatra_executable" "${sumatra_args[@]}"
+    printf '\n'
+    exit 0
+  fi
+  if [[ ! -f $sumatra_executable || ! -x $sumatra_executable ]]; then
+    printf 'SumatraPDF was not found or is not executable: %s\n' "$sumatra_executable" >&2
+    printf 'Install with scoop install extras/sumatrapdf or set SUMATRA_PDF_EXE to its WSL path.\n' >&2
+    exit 127
+  fi
 fi
 
-if [[ -n "$pdf_path" ]]; then
+if [[ -n $pdf_path ]]; then
   rewrite_synctex_for_sumatra "$pdf_path"
 fi
-
-if [[ "${SUMATRA_LAUNCHER_REWRITE_ONLY:-0}" == "1" ]]; then
-  exit 0
+if [[ ${SUMATRA_LAUNCHER_REWRITE_ONLY:-0} != 1 ]]; then
+  "$sumatra_executable" "${sumatra_args[@]}" >/dev/null 2>&1 &
 fi
-
-sumatra_executable="${SUMATRA_PDF_EXE:-}"
-if [[ -z "$sumatra_executable" ]]; then
-  sumatra_executable="$(command -v sumatrapdf.exe || true)"
-fi
-if [[ -z "$sumatra_executable" ]]; then
-  sumatra_executable='/mnt/c/Users/kshu/scoop/apps/sumatrapdf/current/SumatraPDF.exe'
-fi
-
-if [[ ! -f "$sumatra_executable" ]]; then
-  printf 'SumatraPDF was not found: %s\n' "$sumatra_executable" >&2
-  printf 'Set SUMATRA_PDF_EXE to its WSL path.\n' >&2
-  exit 127
-fi
-
-"$sumatra_executable" "${sumatra_args[@]}" >/dev/null 2>&1 &
