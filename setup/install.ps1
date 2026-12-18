@@ -151,24 +151,12 @@ function Install-PowerShell($documents = [Environment]::GetFolderPath('MyDocumen
 }
 
 function Install-Ssh {
-    $target = "$repo\ssh\ssh_config"
-    if (![IO.File]::Exists($target)) {
+    $deploy = "$repo\ssh\deploy.ps1"
+    if (![IO.File]::Exists($deploy)) {
         Write-Warning 'Skipping SSH. Run git submodule update --init -- ssh and rerun -Component Ssh.'
         return
     }
-    Write-Host "SSH config source: $target"
-    # Windows OpenSSH runs Match exec through cmd.exe. Keep all other
-    # directives intact and translate only the known Bash TCP checks.
-    $probe = 'try {{ $c = New-Object Net.Sockets.TcpClient; if ($c.ConnectAsync(''{0}'',22).Wait(100)) {{ exit 0 }} }} catch {{}} exit 1'
-    $pattern = '^Match originalhost ([\w.-]+) exec "timeout 0\.1 bash -c ''exec 3<>/dev/tcp/([\w.-]+)/22'' 2>/dev/null"$'
-    $lines = foreach ($line in [IO.File]::ReadAllLines($target)) {
-        if ($line -match $pattern) {
-            'Match originalhost {0} exec "powershell.exe -NoProfile -NonInteractive -Command {1}"' -f $Matches[1],($probe -f $Matches[2])
-        } elseif ($line -match '^Match .*\bexec .*\bbash\b') {
-            throw 'Unrecognized Bash Match exec in ssh_config. Keeping the existing config.'
-        } else { $line }
-    }
-    Write-Config "$env:USERPROFILE\.ssh\config" (($lines -join "`r`n") + "`r`n")
+    & $deploy -WhatIf:$WhatIf -Backup:$Backup
 }
 
 function Install-Neovim {
