@@ -1,1 +1,1 @@
-Make a link to settings.json at $HOME\AppData\Local\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState
+From the Windows Git checkout, run `./setup/install.ps1 -Component Terminal -WhatIf` in PowerShell. See [Windows setup](../setup/windows/README.html) for installation and migration.

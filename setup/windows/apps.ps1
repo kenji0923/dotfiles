@@ -79,19 +79,49 @@ function Install-Startup($startup = [Environment]::GetFolderPath('Startup')) {
     if (![Environment]::Is64BitOperatingSystem) { $ahk = $ahk.Replace('64.exe','32.exe') }
     foreach ($name in 'MapShiftCtrlToCapsLock','remap_ime_for_vim','us_keyboard_on_japanese_layout') {
         $file = "$name.ahk"
-        $copy = "$local\AutoHotkey\$file"
-        if ((Test-Path "$startup\$file") -or ($links | Where-Object {
-            $_.TargetPath -like "*\$file" -or $_.Arguments -like "*\$file*"
-        })) {
-            if ($links | Where-Object { $_.Arguments -eq ('"' + $copy + '"') }) {
-                Write-Config $copy ([IO.File]::ReadAllText("$repo\AutoHotkey\$file")) -Bom
-            }
-            Write-Host "Already in Startup: $file"
+        $scriptPath = "$repo\AutoHotkey\$file"
+        if (![IO.File]::Exists($scriptPath)) { throw "Missing: $scriptPath" }
+        $arguments = '"' + $scriptPath + '"'
+        $matchesForScript = @($links | Where-Object {
+            $_.TargetPath -like "*\$file" -or $_.Arguments.Trim('"') -like "*\$file"
+        })
+        if ((Test-Path -LiteralPath "$startup\$file") -or $matchesForScript.Count -gt 1) {
+            Write-Warning "Inspect existing Startup entries for $file"
             continue
         }
-        $text = [IO.File]::ReadAllText("$repo\AutoHotkey\$file")
-        Write-Config $copy $text -Bom
-        New-StartupLink $name $ahk ('"' + $copy + '"')
+        if (!$matchesForScript.Count) {
+            New-StartupLink $name $ahk $arguments
+            continue
+        }
+        $link = $matchesForScript[0]
+        if ($link.TargetPath -eq $scriptPath -or
+            ($link.TargetPath -eq $ahk -and $link.Arguments -eq $arguments)) {
+            Write-Host "Already in Startup: $scriptPath"
+            continue
+        }
+        if (!$Backup) {
+            Write-Warning "Keeping $($link.FullName) (use -Backup to point to $scriptPath)"
+            continue
+        }
+        # Keep the original shortcut name, including localized names. Do not
+        # leave a second runnable .lnk in the Startup directory.
+        $old = $link.FullName
+        $backupPath = "$local\backups\$stamp\$([IO.Path]::GetFileName($old))"
+        Write-Host "Back up: $old -> $backupPath"
+        Write-Host "Startup: $old -> $ahk $arguments"
+        if ($WhatIf) { continue }
+        if (![IO.File]::Exists($ahk)) { throw "Missing: $ahk" }
+        New-Folder (Split-Path $backupPath -Parent)
+        [IO.File]::Copy($old, $backupPath)
+        try {
+            $link.TargetPath = $ahk
+            $link.Arguments = $arguments
+            $link.WorkingDirectory = Split-Path $scriptPath -Parent
+            $link.Save()
+        } catch {
+            [IO.File]::Copy($backupPath, $old, $true)
+            throw
+        }
     }
     if ((Get-ChildItem -LiteralPath $startup -Filter '*.xlaunch') -or ($links | Where-Object {
         $_.TargetPath -match '\\(vcxsrv|xlaunch)\.exe$|\.xlaunch$'

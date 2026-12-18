@@ -1,7 +1,7 @@
 #requires -Version 5.1
 <#
 .SYNOPSIS
-Set up a Windows workstation for WSL from a non-elevated PowerShell.
+Run from a Windows Git checkout in a non-elevated PowerShell.
 .EXAMPLE
 .\setup\install.ps1 -WhatIf
 .EXAMPLE
@@ -15,8 +15,8 @@ specified. See setup/windows/README.html for prerequisites and manual steps.
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('Apps','Terminal','Fonts','Skk','WordSync','Agents','Startup')]
-    [string[]] $Component = @('Apps','Fonts','Skk','WordSync','Terminal','Agents','Startup'),
+    [ValidateSet('Apps','Terminal','Fonts','Skk','WordSync','Agents','PowerShell','Ssh','Startup')]
+    [string[]] $Component = @('Apps','Fonts','Skk','WordSync','Terminal','Agents','PowerShell','Ssh','Startup'),
     [Alias('DryRun')][switch] $WhatIf,
     [string] $SharedRoot,
     [switch] $Backup
@@ -25,6 +25,7 @@ param(
 $ErrorActionPreference = 'Stop'
 if ($env:OS -ne 'Windows_NT') { throw 'Run this script in Windows PowerShell or pwsh on Windows.' }
 $repo = Split-Path $PSScriptRoot -Parent
+Write-Host "Windows checkout: $repo"
 $scoopRoot = if ($env:SCOOP) { $env:SCOOP } else { "$env:USERPROFILE\scoop" }
 $local = "$env:LOCALAPPDATA\dotfiles"
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
@@ -50,13 +51,19 @@ function Get-Download($Url, $Destination, $Hash) {
     }
 }
 
+function Read-Config($Path) {
+    # Windows reports that a dangling symlink exists even when its target is gone.
+    try { return [IO.File]::ReadAllText($Path) }
+    catch [IO.FileNotFoundException], [IO.DirectoryNotFoundException] { return '' }
+}
+
 # Replace the link itself, never its target. Backups stay beside the file.
 function Write-Config($Path, $Text, [switch]$Bom, [switch]$Merge) {
     $item = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
     $backupPath = "$Path.$stamp.bak"
     if ($item) {
         if ($item.PSIsContainer) { throw "Expected a file: $Path" }
-        if ([IO.File]::Exists($Path) -and [IO.File]::ReadAllText($Path).Replace("`r`n","`n") -ceq $Text.Replace("`r`n","`n")) {
+        if (!($Backup -and $item.LinkType) -and (Read-Config $Path).Replace("`r`n","`n") -ceq $Text.Replace("`r`n","`n")) {
             Write-Host "Up to date: $Path"
             return
         }
@@ -104,14 +111,12 @@ function Install-Terminal {
     Write-Config "$dir\settings.json" (($settings | ConvertTo-Json -Depth 30) + "`r`n")
 }
 
-function Install-Agents {
-    $path = "$env:USERPROFILE\.codex\AGENTS.md"
+function Write-AgentInstructions($path) {
     $start = '<!-- dotfiles:windows begin -->'
     $end = '<!-- dotfiles:windows end -->'
     $body = (Get-Content -LiteralPath "$repo\CodingAgent\AGENTS.windows.md" -Raw -Encoding UTF8).Trim()
     $block = "$start`n$body`n$end"
-    $text = ''
-    if ([IO.File]::Exists($path)) { $text = [IO.File]::ReadAllText($path) }
+    $text = Read-Config $path
     if ($text.Contains($start) -or $text.Contains($end)) {
         $first = $text.IndexOf($start)
         $last = $text.IndexOf($end)
@@ -126,12 +131,42 @@ function Install-Agents {
     Write-Config $path $text -Merge
 }
 
+function Install-Agents {
+    Write-AgentInstructions "$env:USERPROFILE\.codex\AGENTS.md"
+    $claude = "$env:USERPROFILE\.claude"
+    if (Test-Path -LiteralPath $claude -PathType Container) {
+        Write-AgentInstructions "$claude\AGENTS.md"
+        Write-Config "$claude\CLAUDE.md" ([IO.File]::ReadAllText("$repo\CodingAgent\CLAUDE.md"))
+    }
+}
+
+# Small text entry points work without elevated symlink privileges.
+function Install-PowerShell($documents = [Environment]::GetFolderPath('MyDocuments')) {
+    if (!$documents) { throw 'Cannot locate the Documents folder' }
+    $target = "$repo\pwsh\Microsoft.PowerShell_profile.ps1"
+    if (![IO.File]::Exists($target)) { throw "Missing: $target" }
+    $quoted = $target.Replace("'", "''")
+    Write-Host "PowerShell 7 profile source: $target"
+    Write-Config "$documents\PowerShell\Microsoft.PowerShell_profile.ps1" ". '$quoted'`r`n" -Bom
+}
+
+function Install-Ssh {
+    $target = "$repo\ssh\ssh_config"
+    if (![IO.File]::Exists($target)) {
+        Write-Warning 'Skipping SSH. Run git submodule update --init -- ssh and rerun -Component Ssh.'
+        return
+    }
+    Write-Host "SSH config source: $target"
+    $include = 'Include "' + $target.Replace('\','/') + '"'
+    Write-Config "$env:USERPROFILE\.ssh\config" ($include + "`r`n")
+}
+
 . "$PSScriptRoot\windows\apps.ps1"
 . "$PSScriptRoot\windows\assets.ps1"
 
 if ($WhatIf) { Write-Host 'Preview only. No changes will be made.' }
 $failed = @()
-foreach ($part in 'Apps','Fonts','Skk','WordSync','Terminal','Agents','Startup') {
+foreach ($part in 'Apps','Fonts','Skk','WordSync','Terminal','Agents','PowerShell','Ssh','Startup') {
     if ($part -notin $Component) { continue }
     Write-Host "[$part]"
     try { & "Install-$part" }

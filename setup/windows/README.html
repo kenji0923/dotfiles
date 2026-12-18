@@ -12,21 +12,24 @@ code{font-family:Consolas,monospace}dt{font-weight:700;color:#165678}dd{margin:0
 <p>Windows Subsystem for Linux（WSL）側は <code>setup/install.sh</code> で別途設定する。
 Windows 側は一般ユーザーの Windows PowerShell 5.1 または PowerShell 7 から実行する。
 新規のアプリ導入にはインターネット接続と WinGet が必要。管理者の確認が出た場合は対象を確認する。</p>
-<h2>実行手順</h2>
-<p>Windows 側にあるこのリポジトリのルートで実行する。WSL 側だけにある場合は、次の例で必要なファイルを Windows 側へコピーできる。ディストリビューション名とホームは環境に合わせる。</p>
-<pre><code>$src = '\\wsl.localhost\Ubuntu\home\kshu\.dotfiles'
-$dst = Join-Path $env:LOCALAPPDATA 'dotfiles\source'
-New-Item -ItemType Directory -Force -Path $dst | Out-Null
-foreach ($dir in 'setup','script','WindowsTerminal','CorvusSKK','AutoHotkey','CodingAgent') {
-    Copy-Item -LiteralPath (Join-Path $src $dir) -Destination $dst -Recurse -Force
-}
-Set-Location $dst</code></pre>
-<p>変更予定を確認し、Terminal と CorvusSKK の設定画面を閉じてから適用する。実行ポリシーがローカルスクリプトを制限している場合は、内容を確認した上で、そのプロセスだけ <code>powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\setup\install.ps1 -WhatIf</code> として試せる。</p>
-<pre><code>.\setup\install.ps1 -WhatIf
+<h2>Windows にクローンして実行する</h2>
+<p>Windows 版 Git を用意し、Windows のローカルドライブにクローンする。Git がまだない場合は <code>winget install --id Git.Git -e</code> で導入し、PowerShell を開き直す。
+以下の例では旧 <code>$HOME\dotfiles</code> と別の場所に作る。ほかのフォルダー名でもよい。Windows OpenSSH が書き込み権限の広いフォルダー内の設定を拒否する場合があるため、SSH を使う場合はユーザーホーム配下を推奨する。</p>
+<pre><code>git clone https://github.com/kenji0923/dotfiles.git "$HOME\.dotfiles"
+Set-Location "$HOME\.dotfiles"
+.\setup\install.ps1 -WhatIf
 .\setup\install.ps1</code></pre>
-<p>既存の設定が異なるときは既定で保持する。置き換える項目を選ぶには次のように指定する。旧ファイルやリンクを同じ場所に日時付きの <code>.bak</code> として退避する。リンク先の内容は変更しない。</p>
-<pre><code>.\setup\install.ps1 -Component Terminal,Skk -Backup -WhatIf
-.\setup\install.ps1 -Component Terminal,Skk -Backup</code></pre>
+<p>SSH 設定も使う場合は、アクセス権のあるアカウントで <code>git submodule update --init -- ssh</code> を実行してからセットアップする。後から <code>.\setup\install.ps1 -Component Ssh</code> で追加することもできる。</p>
+<p>実行前にプレビューの <code>Windows checkout</code> が意図した場所か確認し、Terminal と CorvusSKK の設定画面を閉じる。
+実行ポリシーで制限される場合は、内容を確認した上で <code>powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\setup\install.ps1 -WhatIf</code> でプレビューできる。</p>
+<h2>旧環境からの切り替え</h2>
+<p>競合する設定やショートカットは既定で残す。次の例では対象を限定して、旧リンクやファイルを日時付きの <code>.bak</code> に退避してから切り替える。旧リンク先のファイルは変更しない。スタートアップのショートカットは <code>%LOCALAPPDATA%\dotfiles\backups</code> に退避する。</p>
+<pre><code>$parts = 'Terminal','Agents','PowerShell','Ssh','Startup'
+.\setup\install.ps1 -Component $parts -Backup -WhatIf
+.\setup\install.ps1 -Component $parts -Backup</code></pre>
+<p>既存の Windows 版 Vim、Neovim、tmux、Alacritty は管理対象外。旧クローンを参照している場合は、そのまま残す。
+クローン先はインストーラー自身の場所から決まる。新しいクローンは導入後も残し、更新時はそこで <code>git pull --ff-only</code> を実行する。SSH を使う場合はサブモジュールも更新する。
+Terminal、SKK、エージェント指示、同期ツールは配置済みファイルを使うため、更新後にインストーラーを再実行する。変更のある設定を置き換える場合は対象を確認して <code>-Backup</code> を付ける。</p>
 <h2>対象を選ぶ</h2>
 <dl>
 <dt>Apps</dt>
@@ -44,13 +47,17 @@ Windows Terminal と <a href="https://github.com/microsoft/winget-pkgs/tree/mast
 初回はローカルの個人辞書を退避し、必要なら Scoop で Python を導入して、ログオン時と 5 分ごとのタスクを登録する。
 OneDrive の設定が済んでいない場合は、サインイン後に <code>.\setup\install.ps1 -Component WordSync</code> を実行する。
 導入中は日本語入力を止める。既存の設定と同じ場合はタスクを再登録しない。
-共有を行わない場合は <code>-Component Apps,Fonts,Skk,Terminal,Agents,Startup</code> を指定する。</dd>
+共有を行わない場合は <code>-Component Apps,Fonts,Skk,Terminal,Agents,PowerShell,Ssh,Startup</code> を指定する。</dd>
 <dt>Terminal</dt>
 <dd>既定の起動先は PowerShell 7。Ubuntu プロファイルでは <code>wsl.exe -d Ubuntu --cd ~</code> を実行する。MSYS2 は Scoop にある場合だけ追加。既存の Scoop ポータブル版だけがある環境ではその設定先を使う。</dd>
 <dt>Agents</dt>
-<dd>Windows 版 Codex の <code>%USERPROFILE%\.codex\AGENTS.md</code> の既存の文章を残し、管理区間を追加・更新する。通常ファイルは変更前に自動退避する。WSL での作業時に Linux 側の指示とスキルを参照する。スキルのコピーや自動登録は行わない。</dd>
+<dd>Windows 版 Codex の <code>%USERPROFILE%\.codex\AGENTS.md</code> の既存の文章を残し、管理区間を追加・更新する。通常ファイルは変更前に自動退避する。<code>.claude</code> がある場合は Claude Code の <code>AGENTS.md</code> と参照用の <code>CLAUDE.md</code> も設定する。WSL での作業時に Linux 側の指示とスキルを参照する。スキルのコピーや自動登録は行わない。</dd>
+<dt>PowerShell</dt>
+<dd>PowerShell 7 のユーザープロファイルからクローン内の <code>pwsh\Microsoft.PowerShell_profile.ps1</code> を読み込む。</dd>
+<dt>Ssh</dt>
+<dd>サブモジュールがある場合だけ、<code>%USERPROFILE%\.ssh\config</code> の Include でクローン内の <code>ssh\ssh_config</code> を参照する。既存のファイルを <code>-Backup</code> で置き換えると、そのファイル独自の設定は退避される。</dd>
 <dt>Startup</dt>
-<dd>AutoHotkey のキー設定 3 本を <code>%LOCALAPPDATA%\dotfiles\AutoHotkey</code> に配置し、VcXsrv と一緒に次回ログインから起動する。
+<dd>ショートカットからクローン内の AutoHotkey スクリプト 3 本を直接参照し、VcXsrv と一緒に次回ログインから起動する。
 既存のショートカットや XLaunch 設定を優先する。新規の VcXsrv はディスプレイ 0 を使う。ファイアウォールや <code>.wslconfig</code> は変更しない。既存の WSL 用 Bash 設定は <code>DISPLAY=localhost:0.0</code> を使うので、ネットワーク構成を確認する。</dd>
 </dl>
 <p>個別実行では指定した項目だけを処理する。失敗した項目は最後にまとめて表示される。原因を解消したら同じコマンドを再実行できる。
