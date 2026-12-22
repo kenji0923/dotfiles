@@ -32,6 +32,14 @@ fi
 
 # roothelper (~/opt/roothelper)
 if [ -d "$HOME/opt/roothelper" ]; then
+  # Cling loads roothelper libraries that depend on ROOT shared libraries.
+  if command -v root-config >/dev/null && root_libdir=$(root-config --libdir) && [ -d "$root_libdir" ]; then
+    case ":${LD_LIBRARY_PATH-}:" in
+      *":$root_libdir:"*) ;;
+      *) export LD_LIBRARY_PATH="$root_libdir${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" ;;
+    esac
+  fi
+  unset root_libdir
   export ROOT_INCLUDE_PATH=$HOME/opt/roothelper/include${ROOT_INCLUDE_PATH:+:$ROOT_INCLUDE_PATH}
   export CMAKE_PREFIX_PATH=$HOME/opt/roothelper${CMAKE_PREFIX_PATH:+:$CMAKE_PREFIX_PATH}
 fi
