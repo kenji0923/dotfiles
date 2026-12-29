@@ -166,6 +166,14 @@ function Install-Neovim {
     Write-Host "Neovim source: $source"
     $quoted = $source.Replace('\','/').Replace("'", "''")
     Write-Config $path "execute 'source ' . fnameescape('$quoted')`r`n"
+
+    # Neovim can be selected without CorvusSKK or WordSync.
+    if ($WhatIf) {
+        Write-Host "Prepare missing skkeleton dictionaries in $env:USERPROFILE\.skk (Python 3)"
+        return
+    }
+    $python = Get-SetupPython
+    Invoke-PackageCommand $python @('-B', "$repo\setup\common\install-skk.py", '--home', $env:USERPROFILE)
 }
 
 . "$PSScriptRoot\windows\apps.ps1"
