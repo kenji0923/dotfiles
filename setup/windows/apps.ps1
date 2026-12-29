@@ -147,6 +147,7 @@ function Get-SetupPython($Preferred, [switch]$Windowed) {
         & $candidate -B -c 'import sys; sys.exit(sys.version_info < (3,10))'
         if (!$LASTEXITCODE) { return $candidate }
     }
+    Initialize-Scoop
     Invoke-PackageCommand "$scoopRoot\shims\scoop.cmd" @('install','python') | Out-Host
     return "$scoopRoot\apps\python\current\python.exe"
 }

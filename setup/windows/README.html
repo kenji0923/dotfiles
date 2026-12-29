@@ -66,6 +66,7 @@ WSL 側とは別の作業場所になる。作業データの同期は自動で�
 <dt>Ssh</dt>
 <dd>サブモジュールの <code>ssh\ssh_config</code> から Windows 用の <code>%USERPROFILE%\.ssh\config</code> を生成する。LAN の到達判定だけを既定の WSL で実行する。WSL に <code>timeout</code> と <code>nc</code>（Ubuntu では <code>netcat-openbsd</code>）が必要。SSH 接続は Windows OpenSSH が行う。サブモジュールの更新後は <code>.\ssh\deploy.ps1 -Backup</code> で再生成する。<code>-WhatIf</code> を追加すると変更を事前確認できる。<code>.\setup\install.ps1 -Component Ssh -Backup</code> も同じスクリプトを呼び出す。手元で追加した設定がある場合は退避ファイルと照合する。</dd>
 <dt>Neovim</dt>
+<dd>単独指定でも Python 3 で <code>%USERPROFILE%\.skk</code> に不足している公開辞書6種と skkeleton の個人辞書を用意する。既存の辞書と同期リンクは保持する。EUC-JIS-2004 の fullname は原本を残し、skkeleton 用の UTF-8 版を追加する。</dd>
 <dd><code>%LOCALAPPDATA%\nvim\init.vim</code> からクローンの <code>vim\init.vim</code> を読み込む。WSL と共通の vimrc、dpp 設定、スニペットを使う。初回は Neovim で <code>:DppInstall</code> を実行し、完了後に再起動する。Tree-sitter のパーサー構築には C コンパイラーが必要。Typst は Windows 版のプラグイン標準プレビューを使い、WSL 用の中継処理と単語同期は実行しない。</dd>
 <dt>Startup</dt>
 <dd>ショートカットからクローン内の AutoHotkey スクリプト 3 本を直接参照し、VcXsrv と一緒に次回ログインから起動する。

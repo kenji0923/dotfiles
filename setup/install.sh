@@ -24,6 +24,7 @@ at the end and the others are still installed.
 - Codex display settings from CodingAgent/codex-tui.toml (Python 3.11+).
 - fzf (authenticated gh, tar, gzip), Deno for Neovim (unzip), tree-sitter
   CLI 0.26.1 or later for nvim-treesitter (gzip).
+- Six SKK dictionaries and an initial skkeleton user dictionary in ~/.skk (Python 3).
 - Neovim, the latest stable release built in ~/.cache/neovim, installed in
   ~/opt/neovim and linked as ~/.local/bin/nvim (a C toolchain, Make, CMake,
   Ninja, gettext, curl, tar).
@@ -170,6 +171,7 @@ install_tool "$common/install-coding-agents.sh"
 install_tool python3 "$common/sync-codex-tui.py"
 install_tool "$common/install-fzf.sh"
 install_tool "$common/install-deno.sh"
+install_tool python3 "$common/install-skk.py"
 install_tool "$common/install-tree-sitter.sh"
 install_tool "$common/install-neovim.sh"
 if "$install_preview"; then
