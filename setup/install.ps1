@@ -15,8 +15,8 @@ specified. See setup/windows/README.html for prerequisites and manual steps.
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('Apps','Terminal','Fonts','Skk','WordSync','Agents','PowerShell','Ssh','Neovim','Startup')]
-    [string[]] $Component = @('Apps','Fonts','Skk','WordSync','Terminal','Agents','PowerShell','Ssh','Neovim','Startup'),
+    [ValidateSet('Apps','Terminal','Fonts','Skk','WordSync','Labbook','Agents','PowerShell','Ssh','Neovim','Startup')]
+    [string[]] $Component = @('Apps','Fonts','Skk','WordSync','Labbook','Terminal','Agents','PowerShell','Ssh','Neovim','Startup'),
     [Alias('DryRun')][switch] $WhatIf,
     [string] $SharedRoot,
     [switch] $Backup
@@ -173,7 +173,7 @@ function Install-Neovim {
 
 if ($WhatIf) { Write-Host 'Preview only. No changes will be made.' }
 $failed = @()
-foreach ($part in 'Apps','Fonts','Skk','WordSync','Terminal','Agents','PowerShell','Ssh','Neovim','Startup') {
+foreach ($part in 'Apps','Fonts','Skk','WordSync','Labbook','Terminal','Agents','PowerShell','Ssh','Neovim','Startup') {
     if ($part -notin $Component) { continue }
     Write-Host "[$part]"
     try { & "Install-$part" }

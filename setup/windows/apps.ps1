@@ -5,8 +5,7 @@ function Invoke-PackageCommand($Exe, [string[]]$Arguments) {
     if ($LASTEXITCODE -ne 0) { throw "$Exe $Arguments exited with $LASTEXITCODE" }
 }
 
-function Install-ScoopApps {
-    $addingExtras = $false
+function Initialize-Scoop {
     $scoop = "$scoopRoot\shims\scoop.cmd"
     if (!(Test-Path -LiteralPath $scoop)) {
         Write-Host "Install Scoop: $scoopRoot"
@@ -24,6 +23,12 @@ function Install-ScoopApps {
     if (!$WhatIf -and "$scoopRoot\shims" -notin ($env:PATH -split ';')) {
         $env:PATH = "$scoopRoot\shims;$env:PATH"
     }
+}
+
+function Install-ScoopApps {
+    Initialize-Scoop
+    $scoop = "$scoopRoot\shims\scoop.cmd"
+    $addingExtras = $false
     $extras = @('autohotkey','vcxsrv','sumatrapdf')
     foreach ($name in @('git','pwsh','deno','neovim','tree-sitter') + $extras) {
         if (Test-Path "$scoopRoot\apps\$name\current") { continue }
@@ -134,6 +139,70 @@ function Install-Startup($startup = [Environment]::GetFolderPath('Startup')) {
     }
 }
 
+function Get-SetupPython($Preferred, [switch]$Windowed) {
+    foreach ($candidate in @($Preferred, "$scoopRoot\apps\python\current\python.exe",
+        (Get-Command python.exe -ErrorAction SilentlyContinue).Source)) {
+        if (!$candidate -or $candidate -like '*\WindowsApps\*' -or !(Test-Path -LiteralPath $candidate)) { continue }
+        if ($Windowed -and !(Test-Path -LiteralPath (Join-Path (Split-Path $candidate) 'pythonw.exe'))) { continue }
+        & $candidate -B -c 'import sys; sys.exit(sys.version_info < (3,10))'
+        if (!$LASTEXITCODE) { return $candidate }
+    }
+    Invoke-PackageCommand "$scoopRoot\shims\scoop.cmd" @('install','python') | Out-Host
+    return "$scoopRoot\apps\python\current\python.exe"
+}
+
+function Install-Labbook {
+    $root = "$env:USERPROFILE\labbook"
+    $checkout = "$root\software\kslabbook-tools"
+    $repository = 'kslabbook/kslabbook-tools'
+    $command = "$scoopRoot\shims\kslb.cmd"
+    foreach ($category in 'analysis','calculation','document','measurement','software') {
+        $dir = "$root\$category"
+        if (Test-Path -LiteralPath $dir -PathType Container) { continue }
+        Write-Host "Create directory: $dir"
+        if (!$WhatIf) { New-Folder $dir }
+    }
+    $existing = Get-Command kslb -ErrorAction SilentlyContinue
+    if ($existing -and $existing.Source -ne $command) {
+        Write-Warning "Keeping existing kslb: $($existing.Source)"
+        return
+    }
+    Initialize-Scoop
+    foreach ($name in 'git','gh') {
+        if (!(Get-Command "$name.exe" -ErrorAction SilentlyContinue)) {
+            Invoke-PackageCommand "$scoopRoot\shims\scoop.cmd" @('install',$name)
+        }
+    }
+    $python = Get-SetupPython
+    if (!$WhatIf) {
+        gh.exe auth status --hostname github.com *> $null
+        if ($LASTEXITCODE) { throw 'Run gh auth login on Windows, then rerun -Component Labbook.' }
+    }
+    if (!(Test-Path -LiteralPath $checkout)) {
+        Invoke-PackageCommand gh.exe @('repo','clone',$repository,$checkout)
+    } else {
+        if (!(Test-Path -LiteralPath "$checkout\.git" -PathType Container)) {
+            throw "Expected a standalone Git checkout: $checkout"
+        }
+        $origin = git.exe -C $checkout config --get remote.origin.url
+        if ($LASTEXITCODE -or ($origin -replace '\.git$','') -notin @("https://github.com/$repository","git@github.com:$repository")) {
+            throw "Unexpected kslabbook-tools checkout: $checkout"
+        }
+        $changes = git.exe --no-optional-locks -C $checkout status --porcelain
+        if ($LASTEXITCODE) { throw "Cannot inspect $checkout" }
+        if ($changes) {
+            Write-Warning "Skipping update of modified checkout: $checkout"
+        } else {
+            Invoke-PackageCommand git.exe @('-C',$checkout,'-c','credential.https://github.com.helper=',
+                '-c','credential.https://github.com.helper=!gh auth git-credential','pull','--ff-only','origin')
+        }
+    }
+    if (!$WhatIf -and ![IO.File]::Exists("$checkout\kslb.py")) { throw "Missing: $checkout\kslb.py" }
+    if ($python -eq "$scoopRoot\apps\python\current\python.exe") { $python = '%~dp0..\apps\python\current\python.exe' }
+    $launcher = '@"{0}" "%USERPROFILE%\labbook\software\kslabbook-tools\kslb.py" %*' -f $python
+    Write-Config $command ($launcher + [Environment]::NewLine)
+}
+
 function Install-WordSync {
     $runtime = "$env:LOCALAPPDATA\CorvusSKKSync"
     $config = "$runtime\config.json"
@@ -165,18 +234,7 @@ function Install-WordSync {
     if ($saved -and !(Test-Path -LiteralPath $share -PathType Container)) {
         throw 'Existing WordSync share is unavailable.'
     }
-    $python = $null
-    foreach ($candidate in @($saved.python, "$scoopRoot\apps\python\current\python.exe",
-        (Get-Command python.exe -ErrorAction SilentlyContinue).Source)) {
-        if (!$candidate -or $candidate -like '*\WindowsApps\*' -or !(Test-Path -LiteralPath $candidate)) { continue }
-        if (!(Test-Path -LiteralPath (Join-Path (Split-Path $candidate) 'pythonw.exe'))) { continue }
-        & $candidate -B -c 'import sys; sys.exit(sys.version_info < (3,10))'
-        if (!$LASTEXITCODE) { $python = $candidate; break }
-    }
-    if (!$python) {
-        Invoke-PackageCommand "$scoopRoot\shims\scoop.cmd" @('install','python')
-        $python = "$scoopRoot\apps\python\current\python.exe"
-    }
+    $python = Get-SetupPython $saved.python -Windowed
     $files = 'SyncHook.lua','Sync.ps1','Sync.pyw','corvus_sync.py','deletion_sync.py'
     if ($saved -and $python -eq $saved.python -and
         (Test-Path "$dir\init.lua") -and

@@ -1,0 +1,39 @@
+[retry]
+enabled = true
+persistent = true
+initial_interval_seconds = 1
+max_interval_seconds = 300
+max_age_days = 7
+
+[clipboard]
+enabled = true
+format = '/mnt/c/Users/%USERNAME%/Pictures/CLI-Shots/{filename}'
+# Linux 共通のパスを使う例: format = '~/screenshots/{filename}'
+
+[[destinations]]
+name = 'wsl'
+type = 'local'
+windows = '%USERPROFILE%\Pictures\CLI-Shots'
+enabled = true
+
+[[destinations]]
+name = 'linux2'
+type = 'smb'
+windows = 'Z:\screenshots'
+enabled = false
+
+# 同じディレクトリを SMB と SCP の両方で有効にしないでください。
+[[destinations]]
+name = 'linux2-scp'
+type = 'scp'
+host = 'linux2'
+path = '/home/kshu/screenshots'
+enabled = false
+
+[[sources]]
+folder = '%USERPROFILE%\Pictures\Screenshots'
+patterns = ['*.png', '*.jpg', '*.jpeg', '*.webp']
+
+[[sources]]
+folder = '%USERPROFILE%\Downloads'
+patterns = ['screenshot-*.png', 'Screenshot *.png', 'screencapture-*.png', 'FireShot Capture*.png']

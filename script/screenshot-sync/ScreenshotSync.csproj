@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <ApplicationIcon>ScreenshotSync.ico</ApplicationIcon>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(TrayTests)' == 'true'">
+    <OutputType>Exe</OutputType>
+    <StartupObject>Tests</StartupObject>
+    <AssemblyName>ScreenshotSyncTests</AssemblyName>
+    <RootNamespace>ScreenshotSync</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(TrayTests)' != 'true'">
+    <Compile Remove="tests/**/*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Tomlyn" Version="2.11.6" />
+  </ItemGroup>
+</Project>
