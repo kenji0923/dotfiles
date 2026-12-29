@@ -24,7 +24,8 @@ function! s:skkeleton_init() abort
 		\ 'userDictionary': '~/.skk/user_dict/skk-jisyo_skkeleton.utf8',
 		\ 'globalDictionaries': [
 		\   '~/.skk/SKK-JISYO.L',
-		\   '~/.skk/SKK-JISYO.fullname',
+		\   filereadable(expand('~/.skk/SKK-JISYO.fullname.utf8'))
+		\     ? '~/.skk/SKK-JISYO.fullname.utf8' : '~/.skk/SKK-JISYO.fullname',
 		\   '~/.skk/SKK-JISYO.geo',
 		\   '~/.skk/SKK-JISYO.jinmei',
 		\   '~/.skk/SKK-JISYO.propernoun',
