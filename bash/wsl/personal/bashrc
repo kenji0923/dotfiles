@@ -5,7 +5,13 @@ PATH=$(echo "$PATH" | tr ':' '\n' | grep -v '^/mnt/c' | tr '\n' ':' | sed 's/:$/
 
 # ~/.local/bin holds the tools of setup/install.sh; ~/local/bin and
 # /usr/local/* are older installations, kept for machines that have them.
-export PATH=~/.local/bin:~/local/bin:/usr/local/tmux/bin:/usr/local/neovim/bin:/usr/local/root/bin:/usr/local/vim/bin:~/.cargo/bin:$PATH
+export PATH=~/.local/bin:~/local/bin:/usr/local/tmux/bin:/usr/local/neovim/bin:/usr/local/vim/bin:~/.cargo/bin:$PATH
+
+if [ -r /opt/root/bin/thisroot.sh ]; then
+  . /opt/root/bin/thisroot.sh
+elif [ -r /usr/local/root/bin/thisroot.sh ]; then
+  . /usr/local/root/bin/thisroot.sh
+fi
 
 alias vim=nvim
 
