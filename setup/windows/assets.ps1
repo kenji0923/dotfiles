@@ -21,11 +21,12 @@ function Install-Skk {
 function Install-Fonts {
     $dir = "$env:LOCALAPPDATA\Microsoft\Windows\Fonts"
     $key = 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Fonts'
+    $fonts = if (Test-Path -LiteralPath $key) { Get-ItemProperty -LiteralPath $key }
     $missing = @{}
     foreach ($style in 'Regular','Bold','Italic','BoldItalic') {
         $suffix = switch ($style) { 'Regular' { '' } 'BoldItalic' { ' Bold Italic' } default { " $style" } }
         $name = "PlemolJP Console NF$suffix (TrueType)"
-        $font = Get-ItemPropertyValue -LiteralPath $key -Name $name -ErrorAction SilentlyContinue
+        $font = $fonts.$name
         if ($font -and [IO.File]::Exists($font)) { continue }
         $file = "PlemolJPConsoleNF-$style.ttf"
         if (Test-Path "$env:WINDIR\Fonts\$file") { continue }
