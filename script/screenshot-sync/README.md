@@ -54,6 +54,52 @@ enabled = true
 - sync.local.toml があれば起動時に sync.toml より優先する。ファイル全体を読み、マージしない。新しく作った場合は再起動する。別名の設定は `.\bin\ScreenshotSync.exe C:\path\custom.toml` のように指定できる。
 - [[sources]] は複数指定できる。folder は既存フォルダ、patterns は大文字小文字を区別しないファイル名パターンの配列。直下の PNG、JPEG、WebP に限定する。Downloads では拡張機能名を確認せずファイル名だけで判定する。必要に応じて条件を絞る。
 
+## 画像をクリップボードに残す場合
+
+`[clipboard]` に `mode = 'private'` と `enabled = true` を指定する。AutoHotkey v2（Scoop または Program Files の 64 ビット版）が必要。Screenshot Sync が PastePath.ahk を起動し、終了時に閉じる。既定の `mode = 'system'` は従来どおりクリップボードを更新する。
+
+| 操作 | private モードの動作 |
+|---|---|
+| Ctrl+V | アプリの通常動作。スクリーンショットの画像はそのまま残る |
+| Ctrl+Shift+V | Windows Terminal、nvim-qt、Neovide で画像がクリップボードにあるときだけ、転送済みパスを入力。テキストの場合は通常動作 |
+| Ctrl+Alt+V | 全アプリで直近の転送済みパスを入力。アプリ固有の同じショートカットより優先する |
+
+パスは Enter を押さず文字列として入力する。転送待ち、再起動直後、クリップボードの画像が変わった場合は古いパスの代わりに通知を出す。Ctrl+Shift+V を押したときだけ、クリップボードと直近の転送元のサイズ・RGB 画素を照合する。同じ画像なら更新番号が変わっても入力できる。元ファイルを移動した場合やクリップボードの画像が異なる場合、Ctrl+Alt+V で直近のパスを入力できる。トレイの Copy last は明示的にクリップボードを上書きする。
+
+### 元の名前と相対パスを共有する例
+
+SCP の path に Linux のホームディレクトリを指定し、監視元ごとに以下のように設定する。
+
+```toml
+[clipboard]
+enabled = true
+mode = 'private'
+format = '~/{filename}'
+
+[[destinations]]
+name = 'linux2'
+type = 'scp'
+host = 'linux2'
+path = '/home/kshu'
+enabled = true
+
+[[sources]]
+folder = '%USERPROFILE%\Pictures\Screenshots'
+preserve_name = true
+subfolder = 'Pictures/Screenshots'
+patterns = ['*.png', '*.jpg', '*.jpeg', '*.webp']
+
+[[sources]]
+folder = '%USERPROFILE%\Downloads'
+preserve_name = true
+subfolder = 'Downloads'
+patterns = ['screenshot-*.png', 'Screenshot *.png', 'screencapture-*.png', 'FireShot Capture*.png']
+```
+
+preserve_name は既定で false。subfolder は保存先の下の相対ディレクトリで、既定は空。指定すると {filename} にもこの相対パスが付く。元の名前を保持する場合は同名で内容が異なるファイルを上書きしない。キュー内部では元の名前とは別に一意の ID を使う。
+
+~ は貼り付け先で展開される必要がある。CLI エージェント用の文字列は引用符なしで入力する。シェルで実行する場合は空白や特殊文字に合わせて引用すること。たとえば Bash では `"$HOME/Pictures/Screenshots/スクリーンショット 2026-12-29 001234.png"` を使える。
+
 ## 転送方式
 
 | type | 必須項目 | 動作 |

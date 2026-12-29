@@ -30,6 +30,17 @@ sealed record Delivery(string Target, string Folder)
 
 sealed record Capture(string Name, DateTimeOffset Created, List<Delivery> Pending)
 {
+    // Name is always a unique spool ID, even when two files share the same basename.
+    public string Output { get; init; } = Name;
+    public static bool ValidFolder(string value) => value.Split('/').All(part =>
+        part is not ("." or ".." or "") && System.Text.RegularExpressions.Regex.IsMatch(part, @"\A[A-Za-z0-9_.-]+\z"));
+    public static bool Valid(string value)
+    {
+        var slash = value.LastIndexOf('/');
+        var file = value[(slash + 1)..];
+        return (slash < 0 || ValidFolder(value[..slash])) && file.IndexOfAny(Path.GetInvalidFileNameChars()) < 0
+            && !file.Any(char.IsControl) && Path.GetExtension(file).ToLowerInvariant() is ".png" or ".jpg" or ".jpeg" or ".webp";
+    }
     [JsonIgnore] public long Order { get; init; } // Restored captures never update the clipboard.
     [JsonIgnore] public string Source { get; init; } = "";
 }
@@ -82,7 +93,7 @@ sealed class QueueStore(string folder, bool persistent)
             try
             {
                 var c = JsonSerializer.Deserialize<Capture>(File.ReadAllBytes(file));
-                if (c == null || c.Name + ".json" != Path.GetFileName(file) || c.Pending == null ||
+                if (c == null || c.Name + ".json" != Path.GetFileName(file) || c.Pending == null || c.Output == null || !Capture.Valid(c.Output) ||
                     c.Pending.Any(p => p?.Target == null || p.Folder == null) || !File.Exists(Payload(c)))
                     throw new InvalidDataException("Invalid queue item or missing snapshot");
                 result.Add(c);

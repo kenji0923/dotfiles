@@ -15,14 +15,18 @@ static class Scp
         d.path = d.path.TrimEnd('/');
     }
 
-    public static void Upload(Destination d, string source, string name, Action<ProcessStartInfo> run)
+    public static void Upload(Destination d, string source, Capture shot, Action<ProcessStartInfo> run)
     {
+        var name = shot.Name;
         if (!Regex.IsMatch(name, @"\Ass_[A-Za-z0-9_-]+\.(png|jpe?g|webp)\z"))
             throw new IOException("Invalid upload filename");
         using var input = File.Open(source, FileMode.Open, FileAccess.Read, FileShare.Read);
         if (input.Length == 0) throw new IOException("Empty image");
-        var target = $"{d.path}/{name}";
-        var temp = target + ".part";
+        // The SCP argument uses an ASCII spool ID. Quote the original name only for SSH.
+        var slash = shot.Output.LastIndexOf('/');
+        var folder = slash < 0 ? d.path : d.path + "/" + shot.Output[..slash];
+        var target = (d.path + "/" + shot.Output).Replace("'", "'\\''");
+        var temp = $"{folder}/{name}.part";
         // Pin both programs to the Windows installation, not a working directory or PATH.
         var ssh = Path.Combine(Environment.SystemDirectory, "OpenSSH", "ssh.exe");
         var scp = Path.Combine(Environment.SystemDirectory, "OpenSSH", "scp.exe");
@@ -42,7 +46,7 @@ static class Scp
             foreach (var arg in args) info.ArgumentList.Add(arg);
             return info;
         }
-        run(Command(ssh, d.host, $"mkdir -p -- '{d.path}'"));
+        run(Command(ssh, d.host, $"mkdir -p -- '{folder}'"));
         run(Command(scp, Path.GetFullPath(source), $"{d.host}:{temp}"));
         // GNU mv -n can return either success or failure for a skipped rename.
         // A retry after an interrupted acknowledgement must not replace an existing image.

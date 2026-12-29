@@ -5,6 +5,8 @@ using Tomlyn;
 public sealed class Source
 {
     public string folder { get; set; } = "";
+    public bool preserve_name { get; set; }
+    public string subfolder { get; set; } = "";
     public string[] patterns { get; set; } = [];
 
     public bool Matches(string name) =>
@@ -23,17 +25,19 @@ public sealed class Destination
     internal Action<System.Diagnostics.ProcessStartInfo> RunCommand = Scp.Run;
     public bool enabled { get; set; } = true;
 
-    public void Copy(string path, string name)
+    internal void Copy(string path, Capture shot)
     {
+        var name = shot.Output;
+        if (!Capture.Valid(name)) throw new InvalidDataException("Invalid output filename");
         if (type == "scp")
         {
-            Scp.Upload(this, path, name, RunCommand);
+            Scp.Upload(this, path, shot, RunCommand);
             return;
         }
         using var input = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read);
         if (input.Length == 0) throw new IOException("Empty file: " + path);
-        Directory.CreateDirectory(windows);
         var target = Path.Combine(windows, name);
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
         if (File.Exists(target))
         {
             // The process may have exited after the rename but before recording success.
@@ -42,7 +46,7 @@ public sealed class Destination
                 .SequenceEqual(System.Security.Cryptography.SHA256.HashData(existing))) return;
             throw new IOException("Different file already exists: " + target);
         }
-        var temp = target + ".part";
+        var temp = Path.Combine(Path.GetDirectoryName(target)!, shot.Name + ".part");
         var output = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None);
         try
         {
@@ -55,6 +59,7 @@ public sealed class Destination
 
 public sealed class ClipboardOptions
 {
+    public string mode { get; set; } = "system";
     public bool enabled { get; set; } = true;
     public string format { get; set; } = "{filename}";
 }
@@ -111,6 +116,8 @@ public sealed class Settings
             return Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
         }
         s.clipboard.format = Environment.ExpandEnvironmentVariables(s.clipboard.format);
+        if (s.clipboard.mode is not ("system" or "private") || s.clipboard.format.Any(char.IsControl))
+            throw new InvalidDataException("Check clipboard.mode and format");
         var literal = s.clipboard.format.Replace("{filename}", "");
         if (!s.clipboard.format.Contains("{filename}") || literal.IndexOfAny(['{','}']) >= 0)
             throw new InvalidDataException("Use {filename} in clipboard.format");
@@ -133,6 +140,12 @@ public sealed class Settings
         foreach (var src in s.sources)
         {
             src.folder = Expand(src.folder);
+            if (src.subfolder.Length != 0 && !Capture.ValidFolder(src.subfolder))
+                throw new InvalidDataException("Invalid relative subfolder: " + src.subfolder);
+            foreach (var dest in s.destinations.Where(d => d.type != "scp"))
+                if (s.sources.Any(other => string.Equals(Expand(other.folder),
+                    Path.GetFullPath(Path.Combine(dest.windows, src.subfolder)), StringComparison.OrdinalIgnoreCase)))
+                    throw new InvalidDataException("Output directory must not be watched");
             if (!Directory.Exists(src.folder)) throw new DirectoryNotFoundException(src.folder);
             if (src.patterns.Length == 0 || paths.Contains(src.folder))
                 throw new InvalidDataException("Check patterns and destination for " + src.folder);
@@ -144,7 +157,7 @@ public sealed class Settings
 sealed class MonitorFiles : IDisposable
 {
     readonly List<FileSystemWatcher> watchers = [];
-    readonly ConcurrentQueue<string> changes = new();
+    readonly ConcurrentQueue<(Source source, string path)> changes = new();
     readonly Action<Exception> report;
     readonly RetryOptions retry;
     readonly QueueStore store;
@@ -166,6 +179,8 @@ sealed class MonitorFiles : IDisposable
     }
     readonly Worker[] workers;
     long sequence, lastSuccess;
+    public string? NewestSource { get; private set; }
+    public string? Newest { get; private set; }
     public int Count => queue.Sum(c => c.Pending.Count) + (incoming.Count + (staging == null ? 0 : 1)) * workers.Length;
     public bool CanReload => changes.IsEmpty && incoming.Count == 0 && staging == null && dirty.Count == 0
         && workers.All(w => w.Active == null) && (retry.persistent || queue.Count == 0);
@@ -199,7 +214,7 @@ sealed class MonitorFiles : IDisposable
                 watchers.Add(watcher);
                 void Changed(object sender, FileSystemEventArgs e)
                 {
-                    if (e.Name != null && src.Matches(e.Name)) changes.Enqueue(e.FullPath);
+                    if (e.Name != null && src.Matches(e.Name)) changes.Enqueue((src, e.FullPath));
                 }
                 watcher.Created += Changed;
                 watcher.Renamed += Changed;
@@ -215,11 +230,16 @@ sealed class MonitorFiles : IDisposable
 
     void StageChanges(DateTimeOffset now)
     {
-        while (changes.TryDequeue(out var path))
+        while (changes.TryDequeue(out var change))
         {
+            var (src, path) = change;
             var name = $"ss_{DateTime.Now:yyyyMMdd_HHmmss_fff}_{Guid.NewGuid().ToString("N")[..8]}{Path.GetExtension(path).ToLowerInvariant()}";
+            var output = (src.subfolder == "" ? "" : src.subfolder + "/") +
+                (src.preserve_name ? Path.GetFileName(path) : name);
+            NewestSource = path;
+            Newest = output;
             var shot = new Capture(name, now, workers.Select(w => new Delivery(w.Target.name, w.Target.Endpoint)).ToList())
-                { Source = path, Order = ++sequence };
+                { Source = path, Order = ++sequence, Output = output };
             incoming[path] = new(shot, now.AddMilliseconds(600));
         }
         if (stageTask is { IsCompleted: false }) return;
@@ -259,7 +279,7 @@ sealed class MonitorFiles : IDisposable
                 if (again) { p.Attempts++; p.LastFailure = now; }
                 else { done.Pending.Remove(p); w.Failed++; }
                 w.Status = again ? "Retrying" : "Failed";
-                report(new IOException($"{p.Target} ({w.Status}) {done.Name}: {ex.Message}", ex));
+                report(new IOException($"{p.Target} ({w.Status}) {done.Output}: {ex.Message}", ex));
             }
             else
             {
@@ -268,7 +288,7 @@ sealed class MonitorFiles : IDisposable
                 if (done.Order > lastSuccess && now - done.Created < TimeSpan.FromMinutes(1))
                 {
                     lastSuccess = done.Order;
-                    latest = done.Name;
+                    latest = done.Output;
                 }
             }
             dirty.Add(done);
@@ -281,7 +301,7 @@ sealed class MonitorFiles : IDisposable
             {
                 var w = workers.FirstOrDefault(w => p.Matches(w.Target));
                 if (w != null) { w.Failed++; w.Status = "Expired"; }
-                report(new IOException($"{p.Target} (expired) {c.Name}"));
+                report(new IOException($"{p.Target} (expired) {c.Output}"));
             }
             c.Pending.Clear();
             dirty.Add(c);
@@ -305,7 +325,7 @@ sealed class MonitorFiles : IDisposable
             if (next == null) continue;
             w.Status = "Copying";
             w.Active = next;
-            w.Copy = Task.Run(() => w.Target.Copy(store.Payload(next), next.Name));
+            w.Copy = Task.Run(() => w.Target.Copy(store.Payload(next), next));
         }
         return latest;
     }

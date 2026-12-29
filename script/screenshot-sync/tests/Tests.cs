@@ -1,5 +1,8 @@
 static class Tests
 {
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    static extern nint SendMessage(nint hWnd, uint msg, nint wp, nint lp);
+
     static void Check(bool value)
     {
         if (!value) throw new Exception("Assertion failed");
@@ -10,6 +13,36 @@ static class Tests
     {
         ApplicationConfiguration.Initialize();
         RunTests().GetAwaiter().GetResult();
+        if (Environment.GetEnvironmentVariable("SCREENSHOT_SYNC_TEST_IMAGE") is string image)
+        {
+            using var window = new PasteWindow { SourceFile = image, Text = "test" };
+            Console.WriteLine($"Clipboard test: {SendMessage(window.Handle, 0x802F, 0, 0)}");
+        }
+        using (var a = new Bitmap(7, 4))
+        using (var b = new Bitmap(7, 4, System.Drawing.Imaging.PixelFormat.Format24bppRgb))
+        {
+            a.SetPixel(6, 3, Color.Blue);
+            b.SetPixel(6, 3, Color.Blue);
+            Check(PasteWindow.SamePixels(a, b));
+            b.SetPixel(6, 3, Color.Red);
+            Check(!PasteWindow.SamePixels(a, b));
+            Console.WriteLine("PASS: same image across pixel formats, one-pixel mismatch");
+        }
+        if (File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+            @"scoop\apps\autohotkey\current\v2\AutoHotkey64.exe")))
+        {
+            var settings = new Settings();
+            using var testHotkeys = new PasteHotkeys();
+            testHotkeys.Configure(true, Path.GetFullPath("PastePath.ahk"));
+            testHotkeys.Update("one.png", null, settings);
+            Check(testHotkeys.State == "");
+            testHotkeys.Update("one.png", "one.png", settings);
+            Check(testHotkeys.State == "one.png");
+            testHotkeys.Update("two.png", "one.png", settings);
+            Check(testHotkeys.State == "");
+            testHotkeys.Configure(false, "");
+            Console.WriteLine("PASS: AutoHotkey startup, pending and completed path state");
+        }
         using var stop = new System.Windows.Forms.Timer { Interval = 800 };
         stop.Tick += (_, _) => Application.ExitThread();
         stop.Start();
@@ -285,6 +318,20 @@ static class Tests
         Check(calls[3].FileName.EndsWith("scp.exe") && calls[3].ArgumentList.Last() == $"linux2:/home/test/shots/{name}.part");
         Check(calls[4].FileName.EndsWith("ssh.exe") && calls[4].ArgumentList.Last().Contains("mv -nT"));
         Check(!Directory.EnumerateFiles(settings.QueueFolder).Any());
+        var original = "Pictures/Screenshots/スクリーンショット 2026-12-29 001234.png";
+        var shot = new Capture("ss_012.png", clock.Now, [new Delivery("remote", remote.Endpoint)]) { Output = original };
+        var q = new QueueStore(settings.QueueFolder, true);
+        File.WriteAllText(path, "test");
+        q.Stage(shot with { Source = path });
+        var restored = q.Restore(errors.Add).Single();
+        Check(restored.Output == original && !Capture.Valid("../a.png") && !Capture.Valid("a\\b.png"));
+        remote.Copy(q.Payload(restored), restored);
+        Check(calls[^2].ArgumentList.Last() == "linux2:/home/test/shots/Pictures/Screenshots/ss_012.png.part");
+        Check(calls[^1].ArgumentList.Last().Contains("'" + remote.path + "/" + original + "'"));
+        settings.destinations[0].Copy(q.Payload(restored), restored);
+        Check(File.ReadAllText(Path.Combine(share, original)) == "test");
+        remote.Copy(q.Payload(restored), restored with { Output = "Downloads/screenshot-a'b.png" });
+        Check(calls[^1].ArgumentList.Last().Contains(@"a'\''b.png"));
         Console.WriteLine("PASS: mixed SMB/SCP, arguments, simulated offline retry, case-sensitive endpoint and restart");
     }
 }

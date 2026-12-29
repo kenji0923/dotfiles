@@ -70,6 +70,10 @@ static class Program
             catch { icon.ShowBalloonTip(4000, "Screenshot Sync", e.Message, ToolTipIcon.Error); }
         }
         var errors = new System.Collections.Concurrent.ConcurrentQueue<Exception>();
+        using var hotkeys = new PasteHotkeys();
+        void Configure(Settings s) => hotkeys.Configure(s.clipboard.enabled && s.clipboard.mode == "private",
+            Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "PastePath.ahk")));
+        Configure(settings);
         var current = new MonitorFiles(settings, errors.Enqueue, Log);
         var targets = new ToolStripMenuItem("Destinations");
         menu.Items.Add(targets);
@@ -100,6 +104,8 @@ static class Program
             {
                 var updated = Settings.Load(config);
                 var next = new MonitorFiles(updated, errors.Enqueue, Log);
+                try { Configure(updated); }
+                catch { next.Dispose(); throw; }
                 current.Dispose();
                 current = next;
                 settings = updated;
@@ -118,12 +124,13 @@ static class Program
             {
                 while (errors.TryDequeue(out var ex)) Error(ex);
                 var name = current.Tick();
+                hotkeys.Update(current.Newest, name, settings, current.NewestSource);
                 if (name != null)
                 {
                     last = name;
                     recopy.Enabled = true;
                     if (!appError) status.Text = "Last copy " + DateTime.Now.ToString("T");
-                    if (settings.clipboard.enabled) CopyText(settings.TextFor(name));
+                    if (settings.clipboard.enabled && settings.clipboard.mode == "system") CopyText(settings.TextFor(name));
                 }
             }
             catch (Exception e) { Error(e); }
