@@ -127,6 +127,8 @@ SCP の host は SSH 設定の別名、ホスト名、または user@host を指
 
 ### SCP の初回設定と診断
 
+転送先ごとに `legacy_scp = true` を指定すると、Secure Copy Protocol（SCP）の従来方式（`scp -O`）で一時ファイルを送る。既定は false。従来方式には接続先にも `scp` が必要。
+
 Windows OpenSSH 9 以降、接続先の SFTP と SSH コマンド実行環境、GNU mv、cmp が必要。トレイと同じ Windows ユーザーの ssh-agent に鍵を登録し、接続先のホスト鍵を確認して known_hosts に登録しておく。以下で非対話接続を確認できる。
 
 ```powershell

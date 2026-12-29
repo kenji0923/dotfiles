@@ -18,6 +18,7 @@ public sealed class Destination
 {
     public string name { get; set; } = "";
     public string type { get; set; } = "local";
+    public bool legacy_scp { get; set; }
     public string host { get; set; } = "";
     public string path { get; set; } = "";
     public string windows { get; set; } = "";

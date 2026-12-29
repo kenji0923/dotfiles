@@ -325,7 +325,10 @@ static class Tests
         q.Stage(shot with { Source = path });
         var restored = q.Restore(errors.Add).Single();
         Check(restored.Output == original && !Capture.Valid("../a.png") && !Capture.Valid("a\\b.png"));
+        Check(!calls[3].ArgumentList.Contains("-O"));
+        remote.legacy_scp = true;
         remote.Copy(q.Payload(restored), restored);
+        Check(calls[^2].ArgumentList.Contains("-O") && !calls[^1].ArgumentList.Contains("-O"));
         Check(calls[^2].ArgumentList.Last() == "linux2:/home/test/shots/Pictures/Screenshots/ss_012.png.part");
         Check(calls[^1].ArgumentList.Last().Contains("'" + remote.path + "/" + original + "'"));
         settings.destinations[0].Copy(q.Payload(restored), restored);

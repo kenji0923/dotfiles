@@ -37,6 +37,7 @@ static class Scp
                 RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true
             };
             info.ArgumentList.Add(exe == ssh ? "-T" : "-B");
+            if (exe == scp && d.legacy_scp) info.ArgumentList.Add("-O");
             foreach (var option in new[] { "BatchMode=yes", "ConnectTimeout=10", "ClearAllForwardings=yes",
                 "ForwardAgent=no", "StrictHostKeyChecking=yes", "ServerAliveInterval=15", "ServerAliveCountMax=2" })
             {
