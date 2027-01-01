@@ -1,0 +1,4 @@
+# Use the agent helper shipped by Termux OpenSSH in interactive Bash sessions.
+if [[ $- == *i* && -z ${SSH_AUTH_SOCK:-} ]]; then
+  . "${TERMUX__PREFIX:-$PREFIX}/libexec/source-ssh-agent.sh"
+fi

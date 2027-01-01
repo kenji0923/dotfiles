@@ -8,8 +8,14 @@ Usage: setup/install.sh --distro DISTRO --site SITE [--dry-run] [--backup] [--sk
 Supported profiles:
   setup/install.sh --distro rhel --site harvard
   setup/install.sh --distro wsl --site personal
+  bash setup/install.sh --distro android --site personal
 
-Run as the target user. Link the selected ~/.bashrc, Bash helpers, tmux, Vim, Neovim, ROOT,
+Android/personal only (Termux Bash): install openssh if needed, link its
+agent startup via ~/.bashrc and link ~/.ssh/config. No other tools or tmux.
+Initialize the ssh submodule first: git submodule update --init -- ssh
+Open a new shell after installation. Private keys are not provisioned.
+
+Run as the target user. For RHEL and WSL, link the selected ~/.bashrc, Bash helpers, tmux, Vim, Neovim, ROOT,
 Codex, Claude Code and OpenCode from this checkout into your home directory.
 Existing files and conflicting links are skipped by default.
 For Neovim Typst previews, use python3 with aiohttp or install it in a private
@@ -17,7 +23,7 @@ environment under ~/.local/share/typst-preview (requires Python 3 with venv).
 For rhel/harvard, run LinuxSetup's compute/setup-user.sh separately to
 generate ~/.config/linux-setup/compute.sh, which the profile loads if present.
 
-Then install the same tools on every profile, in ~/.local/bin and ~/opt,
+Then install the same tools on both profiles, in ~/.local/bin and ~/opt,
 keeping the ones already there. A tool that cannot be installed is reported
 at the end and the others are still installed.
 - Codex CLI and Claude Code, with their native installers (curl).
@@ -83,7 +89,7 @@ while (( $# )); do
 done
 
 case "$distro/$site" in
-  rhel/harvard|wsl/personal) ;;
+  rhel/harvard|wsl/personal|android/personal) ;;
   *) echo "Missing or unsupported profile: $distro/$site" >&2; usage >&2; exit 2 ;;
 esac
 if [[ -n $skk_sync && $distro != wsl ]]; then
@@ -123,6 +129,35 @@ link_file() {
     ln "${options[@]}" -- "$source" "$destination"
   fi
 }
+
+if [[ $distro == android ]]; then
+  prefix=${TERMUX__PREFIX:-${PREFIX:-}}
+  if ! "$dry_run" && [[ ! -x $prefix/bin/pkg || -z $prefix ]]; then
+    echo 'Run the Android profile in Termux.' >&2
+    exit 1
+  fi
+  if [[ ! -f $repo/ssh/ssh_config ]]; then
+    echo "Initialize the SSH submodule: git -C '$repo' submodule update --init -- ssh" >&2
+    exit 1
+  fi
+  if [[ ! -r $prefix/libexec/source-ssh-agent.sh || ! -x $prefix/bin/ssh-agent ]]; then
+    echo 'pkg install openssh'
+    if ! "$dry_run"; then
+      "$prefix/bin/pkg" install openssh
+      if [[ ! -r $prefix/libexec/source-ssh-agent.sh || ! -x $prefix/bin/ssh-agent ]]; then
+        echo 'Termux OpenSSH agent support is missing.' >&2
+        exit 1
+      fi
+    fi
+  fi
+  umask 077
+  link_file ssh/ssh_config "$HOME/.ssh/config"
+  link_file bash/android/personal/bashrc "$HOME/.bashrc"
+  if "$link_skipped"; then
+    echo "To enable ssh-agent, add to ~/.bashrc: source '$repo/bash/android/personal/bashrc'"
+  fi
+  exit 0
+fi
 
 link_file bash "$HOME/.bash"
 if ! "$link_skipped"; then
