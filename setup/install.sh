@@ -3,7 +3,7 @@ set -euo pipefail
 
 usage() {
   cat <<'USAGE'
-Usage: setup/install.sh --distro DISTRO --site SITE [--dry-run] [--backup] [--skk-sync DIR]
+Usage: setup/install.sh --distro DISTRO --site SITE [--dry-run] [--backup] [--skk-sync DIR] [--tunnels]
 
 Supported profiles:
   setup/install.sh --distro rhel --site harvard
@@ -11,7 +11,7 @@ Supported profiles:
   bash setup/install.sh --distro android --site personal
 
 Android/personal only (Termux Bash): install openssh if needed, link its
-agent startup via ~/.bashrc and link ~/.ssh/config. No other tools or tmux.
+agent startup via ~/.bashrc and link ~/.ssh/config. No tmux.
 Initialize the ssh submodule first: git submodule update --init -- ssh
 Open a new shell after installation. Private keys are not provisioned.
 
@@ -50,6 +50,8 @@ or Program Files if available.
 Link open-sumatra.sh into ~/.local/bin on WSL for VimTeX. Install SumatraPDF
 with setup/install.ps1 -Component Apps on Windows.
 
+  --tunnels   Android only. Install Python and net-tools if needed, plus
+              ~/.termux/tasker/tunnels for Tasker. See script/ssh-termux/README.md.
   --skk-sync DIR  WSL only, after :DppInstall. Share the skkeleton user dictionary
                   with CorvusSKK under DIR (OneDrive/data/CorvusSKK).
                   Replace a linked dictionary with a local copy, keeping the target.
@@ -60,6 +62,7 @@ with setup/install.ps1 -Component Apps on Windows.
 USAGE
 }
 
+tunnels=false
 dry_run=false
 backup=false
 distro=
@@ -81,6 +84,7 @@ while (( $# )); do
       fi
       shift 2
       ;;
+    --tunnels) tunnels=true; shift ;;
     --dry-run) dry_run=true; shift ;;
     --backup) backup=true; shift ;;
     -h|--help) usage; exit 0 ;;
@@ -92,6 +96,10 @@ case "$distro/$site" in
   rhel/harvard|wsl/personal|android/personal) ;;
   *) echo "Missing or unsupported profile: $distro/$site" >&2; usage >&2; exit 2 ;;
 esac
+if "$tunnels" && [[ $distro != android ]]; then
+  echo '--tunnels needs the Android profile' >&2
+  exit 2
+fi
 if [[ -n $skk_sync && $distro != wsl ]]; then
   echo '--skk-sync needs a WSL profile' >&2
   exit 2
@@ -155,6 +163,10 @@ if [[ $distro == android ]]; then
   link_file bash/android/personal/bashrc "$HOME/.bashrc"
   if "$link_skipped"; then
     echo "To enable ssh-agent, add to ~/.bashrc: source '$repo/bash/android/personal/bashrc'"
+  fi
+  if "$tunnels"; then
+    # shellcheck source=android/install-tunnels.sh
+    source "$repo/setup/android/install-tunnels.sh"
   fi
   exit 0
 fi
